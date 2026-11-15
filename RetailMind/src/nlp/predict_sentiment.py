@@ -1,4 +1,4 @@
-"""Reusable prediction helpers for Day 12 sentiment models."""
+"""Reusable prediction helpers for Day 12 sentiment models and the Day 13 BERT default."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from src.nlp.preprocess_text import preprocess_review
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL_PATH = PROJECT_ROOT / "models" / "day12" / "best_sentiment_model.joblib"
+DEFAULT_BERT_MODEL_PATH = PROJECT_ROOT / "models" / "day13" / "bert_sentiment"
 
 
 def _score_prediction(model, review_text: str) -> tuple[int, str, float | None]:
@@ -27,10 +28,26 @@ def _score_prediction(model, review_text: str) -> tuple[int, str, float | None]:
     return prediction, label, score
 
 
+def _predict_with_bert(review: str, model_path: str | Path = DEFAULT_BERT_MODEL_PATH):
+    from src.nlp.bert_sentiment import predict_review_text
+
+    return predict_review_text(review, model_dir=model_path)
+
+
 def predict_review(review: str, model_path: str | Path = DEFAULT_MODEL_PATH) -> dict:
-    """Predict the sentiment for a single review string."""
+    """Predict the sentiment for a single review string. Uses BERT by default when available."""
     if review is None:
         raise ValueError("A review string is required to make a prediction.")
+    review_text = str(review).strip()
+    if not review_text:
+        raise ValueError("A review string is required to make a prediction.")
+
+    if Path(DEFAULT_BERT_MODEL_PATH).exists() and Path(model_path).samefile(DEFAULT_BERT_MODEL_PATH):
+        return _predict_with_bert(review_text, model_path=DEFAULT_BERT_MODEL_PATH)
+
+    if Path(DEFAULT_BERT_MODEL_PATH).exists() and str(model_path) == str(DEFAULT_MODEL_PATH):
+        return _predict_with_bert(review_text, model_path=DEFAULT_BERT_MODEL_PATH)
+
     model = joblib.load(str(model_path))
     cleaned = preprocess_review(review)
     prediction, label, score = _score_prediction(model, cleaned)
@@ -39,6 +56,7 @@ def predict_review(review: str, model_path: str | Path = DEFAULT_MODEL_PATH) -> 
         "prediction": prediction,
         "sentiment": label,
         "score": score,
+        "model_name": "day12_logistic_or_svm",
     }
 
 
@@ -46,6 +64,9 @@ def predict_reviews(reviews: list[str], model_path: str | Path = DEFAULT_MODEL_P
     """Predict sentiment for multiple reviews."""
     if not isinstance(reviews, list):
         raise TypeError("reviews must be a list of review strings.")
+    if Path(DEFAULT_BERT_MODEL_PATH).exists() and str(model_path) == str(DEFAULT_MODEL_PATH):
+        return [_predict_with_bert(review, model_path=DEFAULT_BERT_MODEL_PATH) for review in reviews]
+
     model = joblib.load(str(model_path))
     cleaned_texts = [preprocess_review(review) for review in reviews]
     predictions = model.predict(cleaned_texts)
@@ -63,6 +84,7 @@ def predict_reviews(reviews: list[str], model_path: str | Path = DEFAULT_MODEL_P
             "prediction": int(prediction),
             "sentiment": label,
             "score": score,
+            "model_name": "day12_logistic_or_svm",
         })
     return result
 

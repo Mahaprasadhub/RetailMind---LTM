@@ -969,3 +969,39 @@ The test suite uses a temporary synthetic review dataset to validate loading, cl
 ### Current status
 
 The Day 12 implementation is in place and passes its focused regression tests. It is safe when the dataset is absent because it explains where to place the data before training. No real Amazon review metrics are claimed until the actual dataset is available and executed locally.
+
+## Day 13 — BERT-Based Sentiment and Ticket Routing
+
+### Objective
+
+Day 13 upgrades the review pipeline with a pretrained Transformer model while preserving the Day 12 classical baselines and prediction interfaces. The work adds a BERT sentiment classifier and a separate review-derived support-ticket routing model. Both are designed to run from the same repository structure and to fail clearly when the required dataset or model artifact is missing.
+
+### Pipeline additions
+
+- `src/nlp/bert_sentiment.py` stores the base BERT utilities, dataset loading helpers, and model inference functions.
+- `src/nlp/train_bert_sentiment.py` loads the local Amazon review dataset, splits it into train/validation/test partitions, fine-tunes `bert-base-uncased`, and saves the model plus tokenizer under `models/day13/bert_sentiment/`.
+- `src/nlp/evaluate_bert_sentiment.py` reloads the saved checkpoint, computes sentiment accuracy, precision, recall, and F1 on the held-out test set, and writes JSON/CSV summaries under `outputs/day13/sentiment/`.
+- `src/nlp/prepare_ticket_data.py` creates a proxy support-ticket dataset by applying explicit category rules to review text.
+- `src/nlp/train_ticket_classifier.py` fine-tunes a second BERT classification head for the proxy routing labels and saves it under `models/day13/bert_ticket_routing/`.
+- `src/nlp/predict_ticket.py` loads the ticket classifier and returns a predicted category plus confidence.
+- `src/nlp/integrate_nlp_pipeline.py` sets the default sentiment model preference to the BERT model when it exists, while leaving the classical Day 12 model as a fallback.
+
+### Decision rules and limitations
+
+The proxy ticket labels are review-derived, not real customer-support tickets. The rules are kept transparent and deterministic. They assign a category only when a clear keyword pattern is present and skip ambiguous or weakly matched reviews so the labels remain explainable. The scripts record the category counts and make the review-source limitation explicit.
+
+### Commands
+
+```powershell
+python -m src.nlp.train_bert_sentiment
+python -m src.nlp.evaluate_bert_sentiment
+python -m src.nlp.prepare_ticket_data
+python -m src.nlp.train_ticket_classifier
+python -m src.nlp.predict_sentiment
+python -m src.nlp.predict_ticket
+python -m unittest tests.test_day13_bert -v
+```
+
+### Current status
+
+The Day 13 workflow is implemented and integrated into the repository without overwriting the Day 12 code. The scripts are ready for execution on a real local Amazon review dataset and a local BERT checkpoint; if the dataset or model artifact is unavailable, the code raises a clear instruction instead of claiming a result that did not occur.

@@ -919,3 +919,62 @@ The training script writes artifacts under `models/day12/` and `outputs/day12/`.
 ### Day 12 devlog
 
 See `Docs/devlogs/day12.md` for the narrative record and implementation constraints for this increment.
+
+## Day 13 — Transformers and BERT for Review Intelligence
+
+Day 13 upgrades the review pipeline from classical TF-IDF models to pretrained BERT. The module reuses the existing Amazon review loader and prediction interfaces, keeps the Day 12 baselines as a comparison point, and adds a review-derived support-ticket routing task. The outputs stay modular and are saved under `models/day13/` and `outputs/day13/`.
+
+### Why BERT now?
+
+Day 12 uses a classical pipeline: TF-IDF vectorization plus Logistic Regression or Linear SVM. Those models are fast and interpretable, but they learn from token frequencies and miss contextual meaning such as "not good" or "not late". BERT uses a Transformer encoder that captures bidirectional context, making it better suited to nuanced sentiment and text-classification tasks when adequate training data and hardware are available.
+
+### What changed
+
+- `src/nlp/bert_sentiment.py`: loads `bert-base-uncased`, prepares text batches, and exposes reusable BERT prediction utilities.
+- `src/nlp/train_bert_sentiment.py`: fine-tunes a binary sentiment classifier and saves the model and tokenizer.
+- `src/nlp/evaluate_bert_sentiment.py`: computes test metrics for BERT and saves them under `outputs/day13/sentiment/`.
+- `src/nlp/prepare_ticket_data.py`: creates a proxy support-ticket dataset from review text using explicit keyword rules.
+- `src/nlp/train_ticket_classifier.py`: fine-tunes a BERT model for support-ticket routing.
+- `src/nlp/predict_ticket.py`: predicts a ticket category with confidence information.
+- `src/nlp/integrate_nlp_pipeline.py`: chooses the default sentiment pipeline and keeps the Day 12 model as a fallback.
+- `src/nlp/predict_sentiment.py`: prefers the BERT sentiment model when available and otherwise falls back to the Day 12 pipeline.
+
+### Dataset requirement
+
+The project expects the Amazon Polarity dataset in a local folder such as `data/amazon-polarity/` or another `data/` subfolder. The code inspects the CSV header and accepts either title/content or review text columns. If the dataset is missing, the scripts raise a clear `FileNotFoundError` instead of fabricating results.
+
+### Training and evaluation
+
+From the `RetailMind` directory:
+
+```powershell
+python -m src.nlp.train_bert_sentiment
+python -m src.nlp.evaluate_bert_sentiment
+python -m src.nlp.prepare_ticket_data
+python -m src.nlp.train_ticket_classifier
+python -m src.nlp.predict_sentiment
+python -m src.nlp.predict_ticket
+python -m unittest tests.test_day13_bert -v
+```
+
+The model artifacts are saved under:
+
+- `models/day13/bert_sentiment/`
+- `models/day13/bert_ticket_routing/`
+- `outputs/day13/sentiment/`
+- `outputs/day13/ticket_routing/`
+
+### Model and runtime notes
+
+- Preferred model: `bert-base-uncased`.
+- Required backend: PyTorch and Hugging Face `transformers`.
+- The Day 13 scripts currently use the standard BERT backbone and do not introduce other NLP libraries such as spaCy or Hugging Face Datasets.
+- If the model cannot be downloaded because the environment lacks internet or the cache is not available, the script prints a clear resolution message. It does not pretend the model trained or evaluated.
+
+### Dataset limitation for ticket routing
+
+The support-ticket task is a review-derived proxy, not a real customer-support ticket dataset. The category rules are explicit and auditable, but they are not a substitute for real support tickets. Labels are only assigned when the review contains enough clear evidence and ambiguous examples are excluded.
+
+### Day 13 devlog
+
+See `Docs/devlogs/day13.md` for the narrative record, implementation notes, and reproducibility steps for this increment.

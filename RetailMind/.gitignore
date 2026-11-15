@@ -11,8 +11,13 @@ env/
 Thumbs.db
 /data/fashion-product-images-small/
 /data/processed/
+/data/day13/
 /models/vision/pretrained/
 /models/vision/detection_outputs/
 /models/vision/fashion_resnet50_transfer.keras
 /models/demand/day10/
+/models/day13/
+/outputs/day13/
 /data/processed/day10/
+/.cache/
+/huggingface/
