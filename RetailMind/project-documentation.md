@@ -865,3 +865,46 @@ For explicit input paths, use `train_seq2seq(dataset_path=..., store_path=...)` 
 ### Verification and limitations
 
 `tests/test_day10_demand.py` checks the `(batch, 14, 1)` output, `(batch, 14, 30)` attention shape and normalized weights, independent series windows, Rossmann store metadata and closed-day treatment, one-epoch training, model save/load, metric and visualization generation, and 14-day inference. The test data is temporary and is only a mechanics fixture, not evidence of demand-model performance. Real-data training and evaluation remain unverified until the dataset is supplied.
+
+## Day 11 — GAN-Based Synthetic Augmentation for Product Categories
+
+### Objective
+
+Day 11 extends the product-vision pipeline with a lightweight GAN augmentation workflow for under-represented fashion categories. The target is not a generic image generator; it is a controlled augmentation step that uses the actual metadata and a small set of category examples from the Kaggle Fashion Product Images Small catalog. The workflow must count categories, isolate rare labels, train a DCGAN on that subset, synthesize additional examples, and then evaluate the effect of augmentation on the baseline classifier if the real dataset is available.
+
+### Data inspection and category analysis
+
+The repository already contains `src/vision/product_image_loader.py`, which reads the product metadata CSV, identifies the relevant label field (`articleType`, `subCategory`, `masterCategory`, or `category`), resolves image paths under the dataset's `images/` folder, and filters out unreadable or duplicate records. `analyze_categories.py` builds on this by counting labels and exporting a CSV summary of category counts and rare categories below a configurable threshold. This lets the project focus the GAN on a small, under-represented subset rather than training on all categories equally.
+
+### Preprocessing and GAN training
+
+`preprocess_images.py` prepares a normalized tensor set for selected categories using 64x64 RGB resizing and range scaling from `[-1, 1]` for generator training. `generator.py` and `discriminator.py` create a compact convolutional GAN with a latent vector, transposed convolutions, and a binary discriminator. `train_gan.py` trains the model on those real category samples and saves the best generator and discriminator state together with JSON metadata describing the selected categories, training config, and loss history.
+
+The model is intentionally lightweight and modular so the project can keep the earlier Day 6/7 CNN training untouched while adding the new augmentation step as a separate and inspectable pipeline. The call is safe when the dataset is absent because it raises a clear error before any training starts.
+
+### Synthetic generation and augmentation manifest
+
+`generate_images.py` loads a trained generator and writes synthetic images from random latent vectors into a category-specific output folder. `evaluate_generated_images.py` checks that the generated files can be decoded and that their shape and basic image statistics look consistent. `augment_dataset.py` writes a CSV manifest that tracks each synthetic image and the label it should be assigned. That manifest is a reusable input for retraining or auditing the augmentation policy.
+
+### Classifier comparison and evaluation
+
+`evaluate_classifier.py` is a comparison helper. When a trained baseline CNN and a retrained augmented CNN are available, it evaluates both on the same test split and reports the before/after metrics. The comparison is intentionally explicit: it either compares both models or returns the baseline-only result when only the standard product CNN exists. No claim of improvement is allowed unless the real dataset and trained augmented model are actually available.
+
+### Verification and current state
+
+The Day 11 logic is implemented and validated with a temporary synthetic product dataset. The tests confirm the category analysis, image preparation, generator/discriminator save/load workflow, synthetic image generation, and the augmentation manifest. The real Kaggle Fashion Product Images Small dataset is not stored in this checkout, so actual product-category counts, rare-category selections, GAN quality metrics, and retraining gains remain pending until the dataset is downloaded and placed under `data/fashion-product-images-small/`.
+
+### Commands
+
+Run the modular pipeline from the project root:
+
+```powershell
+python -m src.vision.analyze_categories
+python -m src.vision.train_gan
+python -m src.vision.generate_images
+python -m src.vision.evaluate_generated_images
+python -m src.vision.augment_dataset
+python -m unittest tests.test_day11_vision -v
+```
+
+This remains a safe no-data path: if the dataset is missing, the code explains exactly where to place the extracted Kaggle folder before training begins.

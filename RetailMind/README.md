@@ -833,3 +833,47 @@ For custom paths, call `train_seq2seq(dataset_path=..., store_path=...)` and `ev
 Training saves `models/demand/day10/seq2seq_attention.keras`, the compatible `day9_lstm_baseline.keras`, and `seq2seq_attention_metadata.json`. Evaluation writes `model_comparison.csv`, `evaluation_metrics.json`, `actual_vs_predicted.csv`, `attention_heatmap.svg`, `actual_vs_predicted.svg`, `forecast.svg`, and `training_loss.svg` under `data/processed/day10/`. Generated models and outputs are ignored by Git; raw datasets should not be committed.
 
 No Rossmann or Store Item Demand CSV is currently present in this checkout, so no real-data training run or real evaluation metrics are available. The Day 10 tests use a temporary generated fixture only to validate shapes, normalized attention, Rossmann preprocessing, model save/load, evaluation output generation, and inference; those fixture metrics are not reported as project results.
+
+## Day 11 — GAN Synthetic Augmentation for Fashion Categories
+
+Day 11 extends the vision pipeline with a small DCGAN for under-represented fashion categories. The goal is to inspect the real Fashion Product Images Small dataset, find rare labels, train a generator/discriminator pair on a small subset of those images, generate synthetic samples, and check whether the synthetic augmentation helps a catalog classifier or at least creates a documented augmentation workflow.
+
+### What this increment adds
+
+- `src/vision/analyze_categories.py`: counts labels and flags rare categories below a configurable threshold.
+- `src/vision/preprocess_images.py`: loads representative product images, normalizes them to 64x64x3, and prepares train/validation tensors.
+- `src/vision/generator.py` and `src/vision/discriminator.py`: compact DCGAN components for synthetic image generation.
+- `src/vision/train_gan.py`: trains the GAN on a selected under-represented category subset and saves the model and training metadata.
+- `src/vision/generate_images.py`: produces synthetic examples from the trained generator.
+- `src/vision/evaluate_generated_images.py`: checks image dimensions, file counts, and basic image statistics for the generated set.
+- `src/vision/augment_dataset.py`: writes an augmentation manifest CSV for later retraining or auditing.
+- `src/vision/evaluate_classifier.py`: compares the baseline product CNN against an augmented variant when one is available.
+
+### Dataset handling and fair use
+
+The project follows the real dataset rule: if `data/fashion-product-images-small/` is not present, the code fails with a clear instruction rather than inventing a result. The loader expects the extracted Kaggle folder structure, including the metadata CSV and the `images/` directory. The catalog image loader inspects the actual metadata and discovers the product category column (`articleType`, `subCategory`, `masterCategory`, or `category`) and image path columns automatically.
+
+### Training workflow
+
+From the project root, run:
+
+```powershell
+python -m src.vision.analyze_categories
+python -m src.vision.train_gan
+python -m src.vision.generate_images
+python -m src.vision.evaluate_generated_images
+python -m src.vision.augment_dataset
+```
+
+The pipeline is intentionally modular. The first step identifies rare categories; the second trains a GAN on a small set of them; the third generates synthetic images; the fourth checks image quality; and the fifth produces the manifest used for augmentation and retraining.
+
+### Requirements and limitations
+
+- The real Fashion Product Images Small dataset is not checked into Git. It must be downloaded separately and placed under `data/fashion-product-images-small/`.
+- The generated images are synthetic and should be reviewed before being treated as high-quality product samples.
+- Gains from synthetic augmentation are only valid when measured on the actual dataset split for the trained classifier.
+- This increment adds the augmentation workflow, but it does not claim real model superiority without actual execution on the real dataset.
+
+### Day 11 devlog
+
+See `Docs/devlogs/day11.md` for the narrative implementation record and constraints that apply to this increment.
