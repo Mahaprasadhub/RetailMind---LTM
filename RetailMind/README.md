@@ -1034,3 +1034,45 @@ This session did not configure a valid production API key, so no real external L
 ### Day 14 devlog
 
 See `Docs/devlogs/day14.md` for the implementation narrative, limitations, and execution notes for this increment.
+
+## Day 15 — Diffusion-Based Marketing Imagery
+
+Day 15 adds a marketing-image generation workflow built on Hugging Face Diffusers and the pretrained Stable Diffusion model `runwayml/stable-diffusion-v1-5`. The goal is to convert product metadata into compelling promotional prompts, generate product marketing visuals, and save the image files plus metadata without disturbing earlier project modules.
+
+### What changed
+
+- `src/marketing/diffusion_pipeline.py`: loads the diffusion model once, resolves the active device, and provides clear error handling for missing model access or unsupported runtime conditions.
+- `src/marketing/product_prompt_builder.py`: turns product metadata into a polished positive prompt while keeping the output realistic and grounded in known product information.
+- `src/marketing/prompt_templates.py`: loads a local prompt library for premium, minimalist, lifestyle, festive, and social-marketing prompts.
+- `src/marketing/generate_images.py`: validates generation parameters, creates the output folders, and generates the marketing image.
+- `src/marketing/save_assets.py`: writes image metadata and keeps the asset index in sync for later reproduction.
+- `src/marketing/marketing_image_generator.py`: provides a reusable wrapper for future image-to-image and video work.
+- `data/marketing/prompt_library.json`: editable prompt-library definitions for common marketing scenarios.
+- `outputs/day15/`: generated-image and metadata folders for the Day 15 workflow.
+
+### Model and runtime notes
+
+The requested pretrained model is `runwayml/stable-diffusion-v1-5`, loaded through the Diffusers pipeline. The pipeline will use CUDA whenever available and otherwise fall back to CPU, which is much slower but still clearly reported in the metadata. The implementation does not claim GPU success without actual verification.
+
+### Run the generator
+
+From the `RetailMind` directory:
+
+```powershell
+python -m unittest tests.test_day15_marketing -v
+python -m src.marketing.generate_images --product-id SKU-1001 --template premium_studio --seed 42
+```
+
+### Output locations
+
+Generated outputs are saved under:
+
+- `outputs/day15/generated_images/`
+- `outputs/day15/asset_metadata/`
+- `outputs/day15/asset_index.json`
+
+These locations keep the generated assets local and separate from the trained model weights, which remain cached in the standard Hugging Face cache and are not committed to Git.
+
+### Day 15 devlog
+
+See `Docs/devlogs/day15.md` for the implementation narrative, limitations, and future extension notes for this increment.

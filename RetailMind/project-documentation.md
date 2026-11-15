@@ -359,6 +359,39 @@ python -m unittest tests.test_day14_assistant -v
 
 The Day 14 assistant implementation is in place, tested, and able to run without a production API key. It operates in a grounded and explicitly documented mode when no live LLM endpoint is configured. The project remains ready for the next phase, Day 15, which will focus on marketing-image generation.
 
+## Day 15: Diffusion-Based Marketing Imagery
+
+### Objective
+
+Add a creative-AI module that turns product metadata into marketing-ad prompts and generates promotional product imagery using Hugging Face Diffusers and the pretrained Stable Diffusion model `runwayml/stable-diffusion-v1-5`. This module is kept separate from earlier NLP and chatbot features and is designed to be reusable for future image-to-image or short-form promotional-video work.
+
+### What was implemented
+
+- `src/marketing/diffusion_pipeline.py`: loads the model, determines whether the runtime is using CUDA or CPU, and raises clear errors if the model cannot be loaded.
+- `src/marketing/product_prompt_builder.py`: builds realistic positive prompts from product metadata and selected creative settings.
+- `src/marketing/prompt_templates.py`: loads a reusable library of campaign-style prompt templates.
+- `src/marketing/generate_images.py`: validates generation settings and handles model reuse and asset saving.
+- `src/marketing/save_assets.py`: persists JSON metadata and maintains an asset index.
+- `src/marketing/marketing_image_generator.py`: wraps the generation logic so later image-to-image work can reuse the same pipeline and output conventions.
+- `data/marketing/prompt_library.json`: manages the prompt templates for premium studio, ecommerce, lifestyle, festive, seasonal, and social-media campaigns.
+- `outputs/day15/`: stores the generated image folder, metadata folder, and asset index.
+
+### Validation approach
+
+This increment validates the non-model logic paths with unit tests that cover product lookup, prompt assembly, metadata creation, and asset saving. Real diffusion generation is only attempted when the required model and runtime are actually available. The code does not fabricate image outputs or claim a successful GPU test without real evidence.
+
+### Files created and modified
+
+- Added the `src/marketing/` package and all marketing-image modules.
+- Added `data/marketing/prompt_library.json` and the Day 15 prompt library.
+- Added `tests/test_day15_marketing.py`.
+- Updated `README.md`, `.gitignore`, and `requirements.txt`.
+- Added `Docs/devlogs/day15.md`.
+
+### Final outcome
+
+The Day 15 module is integrated into the project, remains modular, and is ready to extend for Day 16. The environment is honest about any limitation: a real Stable Diffusion image generation run is only valid if the model can be fetched and a suitable device is available.
+
 ## Day 5: Neural Networks and ANN (Keras)
 
 ### Objective

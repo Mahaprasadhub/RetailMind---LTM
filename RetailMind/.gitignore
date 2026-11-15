@@ -22,6 +22,8 @@ Thumbs.db
 /models/day13/
 /outputs/day13/
 /outputs/day14/chat_history.json
+/outputs/day15/generated_images/*.png
+/outputs/day15/generated_images/
 /data/processed/day10/
 /.cache/
 /huggingface/

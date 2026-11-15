@@ -1,0 +1,64 @@
+{
+  "templates": [
+    {
+      "name": "premium_studio",
+      "title": "Premium Studio Product Advertisement",
+      "intended_use": "Hero product marketing and premium ecommerce imagery.",
+      "prompt_structure": "Professional premium product advertisement featuring {product_name}, a {category}, {style}, {background}, studio lighting, elegant composition, realistic product photography, high detail, crisp focus.",
+      "default_negative_prompt": "blurry, low resolution, distorted object, duplicate products, text overlay, watermark, poor composition, unnatural proportions, oversaturated colors",
+      "guidance_scale": 7.5,
+      "inference_steps": 30,
+      "example_category": "Electronics"
+    },
+    {
+      "name": "minimalist_ecommerce",
+      "title": "Minimalist Commerce Visual",
+      "intended_use": "Clean product listing visuals and category pages.",
+      "prompt_structure": "Minimalist ecommerce product shot of {product_name}, {category}, neutral background, soft studio lighting, centered composition, clean shadows, premium commercial photography, realistic texture, high detail.",
+      "default_negative_prompt": "blurry image, cluttered background, warped object, duplicate item, noisy image, distracting shadows, text, watermark",
+      "guidance_scale": 7.0,
+      "inference_steps": 25,
+      "example_category": "Wearables"
+    },
+    {
+      "name": "lifestyle_promotion",
+      "title": "Lifestyle Product Promotion",
+      "intended_use": "Lifestyle storytelling and social campaigns.",
+      "prompt_structure": "Lifestyle product promotion featuring {product_name}, {category}, {style}, authentic everyday environment, natural lighting, warm atmosphere, dynamic composition, realistic commercial photography, premium look.",
+      "default_negative_prompt": "blurry, low detail, duplicate product, extra limbs, distorted perspective, text, logo, unrealistic scene, poor composition",
+      "guidance_scale": 8.0,
+      "inference_steps": 35,
+      "example_category": "Home goods"
+    },
+    {
+      "name": "festive_campaign",
+      "title": "Festive Promotional Visual",
+      "intended_use": "Seasonal or campaign-based image generation.",
+      "prompt_structure": "Festive promotional visual featuring {product_name}, {category}, celebratory atmosphere, elegant seasonal styling, warm lighting, balanced composition, premium marketing photography, soft shadows, crisp details.",
+      "default_negative_prompt": "blurry, washed out colors, low detail, duplicate objects, text, watermark, distorted product proportions, unnatural background",
+      "guidance_scale": 8.5,
+      "inference_steps": 35,
+      "example_category": "Accessories"
+    },
+    {
+      "name": "seasonal_promo",
+      "title": "Seasonal Promotion Visual",
+      "intended_use": "Discount or campaign creative for seasonal promotions.",
+      "prompt_structure": "Seasonal marketing visual for {product_name}, {category}, {style}, atmospheric background, soft directional lighting, premium product-focused composition, realistic commercial quality, polished marketing finish.",
+      "default_negative_prompt": "blurry, low quality, distorted shapes, duplicate object, text, watermark, poor lighting, unnatural composition",
+      "guidance_scale": 7.8,
+      "inference_steps": 30,
+      "example_category": "Outdoor gear"
+    },
+    {
+      "name": "social_creative",
+      "title": "Social Media Product Creative",
+      "intended_use": "Short-form social announcements and ad creatives.",
+      "prompt_structure": "Social media product creative featuring {product_name}, {category}, trendy design, vibrant yet tasteful styling, clean composition, natural lighting, editorial aesthetic, sharp detail, polished marketing finish.",
+      "default_negative_prompt": "blurry, low resolution, duplicated elements, cluttered background, warped product, text, watermark, poor framing, noise",
+      "guidance_scale": 8.2,
+      "inference_steps": 32,
+      "example_category": "Lifestyle"
+    }
+  ]
+}
