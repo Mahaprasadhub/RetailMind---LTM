@@ -908,3 +908,64 @@ python -m unittest tests.test_day11_vision -v
 ```
 
 This remains a safe no-data path: if the dataset is missing, the code explains exactly where to place the extracted Kaggle folder before training begins.
+
+## Day 12 — Classical NLP Sentiment Analysis for Customer Reviews
+
+### Objective
+
+Day 12 introduces a classical NLP sentiment analysis pipeline for Amazon product reviews. The goal is to read local review CSV files, clean and preprocess free-form review text, train two classical classifiers on TF-IDF features, compare them, extract influential terms, and save a reusable prediction module without introducing TensorFlow or transformer libraries.
+
+### Dataset handling and review inspection
+
+The loader looks for Amazon review data under the repository's `data/` directory or common subfolders such as `data/amazon-polarity/`. It inspects real CSV columns, accepts the standard label/title/content schema, and handles missing text and unreadable rows safely. The code reads only a capped batch of reviews by default to avoid loading a huge dataset into memory. It also records class counts and representative positive and negative examples for review inspection.
+
+The code is intentionally careful about missing data: if the dataset is absent, it raises a clear file-not-found message instead of inventing Amazon reviews or fake metrics.
+
+### Text preprocessing
+
+The preprocessing module performs the required text cleanup steps:
+
+- lowercasing,
+- HTML tag stripping,
+- URL removal,
+- punctuation cleanup,
+- extra whitespace normalization,
+- NLTK tokenization,
+- stopword removal while preserving negation words such as `not`, `no`, `nor`, and `never`.
+
+This is important for product reviews because words like `not good` or `never again` reverse sentiment, and dropping those terms would distort the model.
+
+### TF-IDF and model training
+
+The vectorization stage uses scikit-learn's `TfidfVectorizer` with unigrams and bigrams, a controlled feature budget, and a fair training-only fit. The model layer trains:
+
+- Logistic Regression with a `max_iter` value suitable for text classification,
+- Linear SVM via `LinearSVC` on the same TF-IDF features.
+
+The split is a stratified 80/20 partition with a fixed random seed for reproducibility. A scikit-learn `Pipeline` keeps the preprocessing and vectorizer fit entirely on training data.
+
+### Evaluation and informative terms
+
+The evaluation helper computes accuracy, precision, recall, F1-score, confusion matrix, and a classification report for each model. The comparison results are written to `outputs/day12/model_comparison.csv` and `classification_report.txt`.
+
+The keyword extractor maps model coefficients back to TF-IDF feature names and saves the strongest positive and negative terms to CSV. Those terms are useful for identifying repeated customer complaints or product strengths but should be interpreted as statistical associations, not proof that a specific issue is universal.
+
+### Reusable prediction module
+
+The prediction helper loads the saved best model, cleans a review string, and returns the predicted sentiment plus a score. For Logistic Regression, the score is a probability-like value; for Linear SVC, the decision score is returned without pretending it is a probability. The same interface supports multiple-review prediction in a list form.
+
+### Commands and verification
+
+Run the Day 12 pipeline from the project root:
+
+```powershell
+python -m src.nlp.train_sentiment
+python -m src.nlp.predict_sentiment
+python -m unittest tests.test_day12_nlp -v
+```
+
+The test suite uses a temporary synthetic review dataset to validate loading, cleaning, tokenization, TF-IDF generation, model training, metric generation, keyword extraction, model persistence, and prediction behavior. The real Amazon review dataset is not committed to Git and must be provided separately for a real production evaluation.
+
+### Current status
+
+The Day 12 implementation is in place and passes its focused regression tests. It is safe when the dataset is absent because it explains where to place the data before training. No real Amazon review metrics are claimed until the actual dataset is available and executed locally.

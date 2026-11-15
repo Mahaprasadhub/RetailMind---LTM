@@ -877,3 +877,45 @@ The pipeline is intentionally modular. The first step identifies rare categories
 ### Day 11 devlog
 
 See `Docs/devlogs/day11.md` for the narrative implementation record and constraints that apply to this increment.
+
+## Day 12 — NLP and Classical Text Processing
+
+Day 12 adds classical NLP sentiment analysis for Amazon product reviews. The module loads local review data, cleans and tokenizes text, preserves important negation words, builds TF-IDF features, trains both Logistic Regression and Linear SVM, evaluates the models, extracts positive and negative terms, and saves all artifacts for future BERT integration.
+
+### What this increment adds
+
+- `src/nlp/load_reviews.py`: finds a local Amazon polarity/review CSV and loads a configurable review sample.
+- `src/nlp/preprocess_text.py`: cleans text, removes HTML/URLs, tokenizes with NLTK, and removes stopwords while preserving negations.
+- `src/nlp/vectorize_text.py`: builds a reusable TF-IDF vectorizer with unigram and bigram features.
+- `src/nlp/train_sentiment.py`: trains both classifiers, saves the pipelines, and writes comparison outputs.
+- `src/nlp/evaluate_sentiment.py`: calculates accuracy, precision, recall, F1, confusion matrices, and classification reports.
+- `src/nlp/extract_keywords.py`: identifies the most important positive and negative words.
+- `src/nlp/predict_sentiment.py`: predicts sentiment for one review or a list of reviews.
+
+### Dataset and constraints
+
+The project uses the Amazon Polarity review dataset when it is already present locally. The loader looks for a CSV under `data/` or a known subfolder such as `data/amazon-polarity/` and inspects the real columns instead of assuming a fixed schema. If the dataset is missing, the code raises a clear error instead of fabricating performance measurements or review examples.
+
+This Day 12 implementation uses only scikit-learn and NLTK, as required. It does not introduce TensorFlow, PyTorch, Hugging Face, pandas, or other unrelated dependencies.
+
+### Run the pipeline
+
+From the `RetailMind` folder:
+
+```powershell
+python -m src.nlp.train_sentiment
+python -m src.nlp.predict_sentiment
+python -m unittest tests.test_day12_nlp -v
+```
+
+The training script writes artifacts under `models/day12/` and `outputs/day12/`.
+
+### Limitations
+
+- Real Amazon review metrics are only available when the actual dataset exists locally.
+- This is a classical TF-IDF baseline; Day 13 can build a transformer-based upgrade on top of the same review-loading and prediction interfaces.
+- Important sentiment words are statistical associations and should be interpreted as hints rather than as absolute proof of a product issue.
+
+### Day 12 devlog
+
+See `Docs/devlogs/day12.md` for the narrative record and implementation constraints for this increment.
