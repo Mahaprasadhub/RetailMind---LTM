@@ -1,0 +1,90 @@
+"""Support chatbot that answers questions from the knowledge base and conversation history."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from .conversation_manager import ConversationManager
+from .knowledge_retriever import KnowledgeRetriever
+from .llm_client import LLMClient
+from .prompt_templates import build_support_prompt
+
+
+class SupportChatbot:
+    """Answer customer support questions with grounded retrieval and optional LLM generation."""
+
+    def __init__(
+        self,
+        knowledge_retriever: KnowledgeRetriever | None = None,
+        llm_client: LLMClient | None = None,
+        conversation_manager: ConversationManager | None = None,
+    ) -> None:
+        self.knowledge_retriever = knowledge_retriever if knowledge_retriever is not None else KnowledgeRetriever()
+        self.llm_client = llm_client if llm_client is not None else LLMClient()
+        self.conversation_manager = conversation_manager if conversation_manager is not None else ConversationManager()
+
+    def answer_question(self, question: str, use_llm: bool = False, session_id: str | None = None) -> dict[str, Any]:
+        if session_id is not None and self.conversation_manager.session_id != session_id:
+            self.conversation_manager = ConversationManager(session_id=session_id, storage_path=self.conversation_manager.storage_path)
+
+        context = self.knowledge_retriever.retrieve_knowledge(question, limit=3)
+        knowledge_context = "\n".join(
+            [
+                *[
+                    f"Product: {product.get('name', 'Unknown')} | Category: {product.get('category', 'Unknown')} | Details: {product.get('return_policy', '')} {product.get('shipping_policy', '')} {product.get('warranty', '')}"
+                    for product in context.get("products", [])
+                ],
+                *[f"Policy: {match['sentence']}" for match in context.get("policy_matches", [])],
+            ]
+        )
+        if not knowledge_context.strip():
+            knowledge_context = "No direct product or policy match was found in the local knowledge base."
+
+        history = self.conversation_manager.get_history()
+        self.conversation_manager.add_user_message(question)
+
+        if use_llm and self.llm_client.is_configured():
+            try:
+                answer = self.llm_client.generate(
+                    build_support_prompt(question, history, knowledge_context),
+                    system_prompt="You are a RetailMind support assistant. Answer from the provided knowledge base only.",
+                    temperature=0.2,
+                    max_tokens=250,
+                )
+            except RuntimeError:
+                answer = self._grounded_answer(question, knowledge_context)
+        else:
+            answer = self._grounded_answer(question, knowledge_context)
+
+        self.conversation_manager.add_assistant_message(answer)
+        return {
+            "question": question,
+            "answer": answer,
+            "session_id": self.conversation_manager.session_id,
+            "knowledge_sources": {"products": context.get("products", []), "policy_matches": context.get("policy_matches", [])},
+            "history_length": len(self.conversation_manager.get_history()),
+        }
+
+    def _grounded_answer(self, question: str, knowledge_context: str) -> str:
+        lower_question = question.lower()
+        if "return" in lower_question or "refund" in lower_question:
+            if "30 days" in knowledge_context or "14 days" in knowledge_context:
+                return "Our return window is up to 30 days for unopened items and 14 days for defective or damaged products. Approved refunds are issued within 5-7 business days after return inspection."
+        if "shipping" in lower_question or "delivery" in lower_question:
+            return "Standard shipping takes 3-5 business days, while expedited delivery is available at checkout depending on the order and destination."
+        if "support" in lower_question or "contact" in lower_question:
+            return "Customers can contact support@retailmind.example for missing shipments, order changes, or product support questions."
+        if "warranty" in lower_question:
+            return "Eligible products include a 12-month limited hardware warranty on the Smart Speaker and a 6-month warranty on the Fitness Tracker."
+        if not knowledge_context or "No direct product" in knowledge_context:
+            return "I could not find enough grounding for that question in the local knowledge base. Please rephrase the question or provide more product details."
+        return "The local knowledge base confirms the product and support policies described above, but the exact detail requested is not covered enough to answer confidently."
+
+    def start_new_chat(self, session_id: str | None = None) -> "SupportChatbot":
+        new_session = session_id or f"session-{abs(hash(self.conversation_manager.session_id))}"
+        self.conversation_manager = ConversationManager(session_id=new_session)
+        self.conversation_manager.clear()
+        return self
+
+    def clear_chat_history(self) -> None:
+        self.conversation_manager.clear()

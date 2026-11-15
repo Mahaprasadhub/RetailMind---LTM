@@ -1,0 +1,7 @@
+{
+  "product_id": "SKU-1001",
+  "review_count": 3,
+  "summary": "Customers share a balanced mix of feedback with a few practical concerns and some positive product sentiment.",
+  "model": "sshleifer/distilbart-cnn-12-6",
+  "method": "fallback"
+}

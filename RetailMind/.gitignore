@@ -7,6 +7,9 @@ env/
 .vscode/*.log
 *.swp
 *.swo
+.env
+.env.*
+!.env.example
 .DS_Store
 Thumbs.db
 /data/fashion-product-images-small/
@@ -18,6 +21,7 @@ Thumbs.db
 /models/demand/day10/
 /models/day13/
 /outputs/day13/
+/outputs/day14/chat_history.json
 /data/processed/day10/
 /.cache/
 /huggingface/

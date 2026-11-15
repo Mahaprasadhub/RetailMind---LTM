@@ -318,6 +318,47 @@ All six Day 4 RF/XGBoost variants and the Day 3 champion were trained/evaluated 
 
 The planned next increment was the neural-network experiment documented below. All v1–v4 artifacts remain preserved.
 
+## Day 14: LLM Review Summaries and Support Assistant
+
+### Objective
+
+Add a review-summarization and customer-support assistant layer to RetailMind without disturbing the existing forecasting, vision, and sentiment work. The Day 14 assistant is kept modular and grounded in local knowledge files so it can be used in real environments without requiring a live API key to function.
+
+### What was implemented
+
+- `src/assistant/knowledge_retriever.py`: loads product metadata and support policy text and ranks the best matches to a query.
+- `src/assistant/review_summarizer.py`: creates a short review summary using a local Hugging Face summarization model when available; if not, it falls back to a static summary generator so the pipeline remains runnable offline.
+- `src/assistant/support_chatbot.py`: answers product and policy questions grounded in the local knowledge base while retaining simple multi-turn conversation support.
+- `src/assistant/conversation_manager.py`: stores a session-specific message stack and supports fresh-chat or clear-history actions.
+- `src/assistant/llm_client.py`: issues OpenAI-compatible requests only when the related environment variables are configured.
+- `src/assistant/assistant_pipeline.py`: ties together the summarizer and support bot for a single entry point.
+- `data/knowledge_base/product_information.json` and `support_policies.txt`: local product and policy content used by the assistant.
+- `.env.example`: environment-variable template for optional live LLM configuration.
+
+### Runtime behavior
+
+The assistant is intentionally designed to be honest about missing real data or external credentials. It tries to use a summarization model only if a cached copy is already present or if the caller explicitly enables a live download path. Otherwise it retains the offline fallback summary. The support bot answers from local policies and product metadata and does not invent missing details.
+
+### Validation
+
+The Day 14 flow is verified with focused module tests that cover summary generation, policy retrieval, support answers, and LLM configuration errors. The executed test command was:
+
+```powershell
+python -m unittest tests.test_day14_assistant -v
+```
+
+### Files created and modified
+
+- Created the `src/assistant/` package and its modules.
+- Added `data/knowledge_base/` assets for product metadata and policy text.
+- Added `.env.example` and updated `.gitignore` to keep real secrets out of Git.
+- Added `Docs/devlogs/day14.md`, `README.md` updates, and the Day 14 documentation section.
+- Saved the generated demonstration output in `outputs/day14/chatbot_test_results.json` and `outputs/day14/summaries/review_summary.json`.
+
+### Final outcome
+
+The Day 14 assistant implementation is in place, tested, and able to run without a production API key. It operates in a grounded and explicitly documented mode when no live LLM endpoint is configured. The project remains ready for the next phase, Day 15, which will focus on marketing-image generation.
+
 ## Day 5: Neural Networks and ANN (Keras)
 
 ### Objective

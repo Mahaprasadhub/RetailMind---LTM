@@ -1,0 +1,24 @@
+{
+  "products": [
+    {
+      "product_id": "SKU-1001",
+      "name": "RetailMind Smart Speaker",
+      "category": "Electronics",
+      "description": "Compact speaker with voice assistant support and stereo pairing.",
+      "shipping_policy": "Standard shipping takes 3-5 business days in the continental US.",
+      "return_policy": "Returns are accepted within 30 days of delivery for unopened products.",
+      "support_email": "support@retailmind.example",
+      "warranty": "12-month limited hardware warranty."
+    },
+    {
+      "product_id": "SKU-1002",
+      "name": "RetailMind Fitness Tracker",
+      "category": "Wearables",
+      "description": "Tracker with heart-rate monitoring, sleep insights, and activity goals.",
+      "shipping_policy": "Free shipping over $50 and delivery in 2-4 business days.",
+      "return_policy": "Returns are accepted within 14 days for defective or unused items.",
+      "support_email": "wearables@retailmind.example",
+      "warranty": "6-month device warranty."
+    }
+  ]
+}

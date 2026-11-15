@@ -978,3 +978,59 @@ The support-ticket task is a review-derived proxy, not a real customer-support t
 ### Day 13 devlog
 
 See `Docs/devlogs/day13.md` for the narrative record, implementation notes, and reproducibility steps for this increment.
+
+## Day 14 — LLM Review Summaries and Support Assistant
+
+Day 14 adds a grounded customer-support assistant and a review-summarization layer on top of the existing RetailMind NLP stack. The aim is to keep the earlier day-by-day work intact while adding a modular assistant package that can summarize product reviews and answer policy questions without breaking the forecasting, vision, or NLP modules already in the project.
+
+### What changed
+
+- `src/assistant/knowledge_retriever.py`: loads product metadata and support policy text and finds the best matching local knowledge snippets.
+- `src/assistant/review_summarizer.py`: summarizes a batch of review text using a Hugging Face summarization model when a cached model is available, with a deterministic fallback when the model is not installed or the environment is offline.
+- `src/assistant/support_chatbot.py`: answers support questions with grounded retrieval and per-session conversation state.
+- `src/assistant/conversation_manager.py`: stores chat history by session and supports starting a fresh conversation or clearing the current history.
+- `src/assistant/llm_client.py`: provides a safe wrapper for OpenAI-compatible APIs and raises a clear error if the environment is not configured.
+- `src/assistant/assistant_pipeline.py`: exposes top-level functions for review summaries and support answers.
+- `data/knowledge_base/product_information.json`: sample catalog metadata for the support assistant.
+- `data/knowledge_base/support_policies.txt`: local grounding policy text.
+- `.env.example`: template for the optional live LLM configuration.
+
+### How it works
+
+The assistant uses three layers:
+
+1. The knowledge retriever reads local catalog and policy files and identifies the best matches for a user question.
+2. The summarizer compresses a list of review strings into one business-friendly summary, avoiding remote downloads by default and falling back to a deterministic lexical summary when needed.
+3. The chat bot combines the retrieved context with the current conversation history to answer support questions grounded in the local knowledge base.
+
+The live LLM path is optional and is only used when `RETAILMIND_LLM_API_KEY` and `RETAILMIND_LLM_BASE_URL` are configured. Without those values, the module keeps running in offline mode.
+
+### Run the assistant
+
+From the `RetailMind` directory:
+
+```powershell
+python -m src.assistant.assistant_pipeline
+python -m unittest tests.test_day14_assistant -v
+```
+
+### Environment variables
+
+Create a local `.env` file using the template in `.env.example` if you want to enable live API requests. The key names are:
+
+```text
+RETAILMIND_LLM_API_KEY=
+RETAILMIND_LLM_BASE_URL=https://api.openai.com/v1
+RETAILMIND_LLM_MODEL=gpt-4o-mini
+RETAILMIND_SUMMARY_MODEL=sshleifer/distilbart-cnn-12-6
+```
+
+Do not commit a real secret to Git. The repository ignores `.env` files and keeps the example template intentionally empty.
+
+### Real-vs-mocked verification
+
+This session did not configure a valid production API key, so no real external LLM request was claimed as successful. The implementation is therefore verified with offline tests and clearly documented fallback behavior. If a real key and endpoint are provided later, the same `LLMClient` can issue the live requests without changing the rest of the assistant pipeline.
+
+### Day 14 devlog
+
+See `Docs/devlogs/day14.md` for the implementation narrative, limitations, and execution notes for this increment.

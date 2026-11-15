@@ -1,0 +1,5 @@
+Return policy: products can be returned within 30 days for unopened items and within 14 days for defective products.
+Shipping policy: standard delivery takes 3-5 business days; expedited shipping is available at checkout.
+Refund timing: approved refunds are processed within 5-7 business days after the return is inspected.
+Order support: customers can contact support@retailmind.example for order changes and missing shipments.
+Product warranty: the Smart Speaker includes a 12-month limited hardware warranty and the Fitness Tracker includes a 6-month warranty.
