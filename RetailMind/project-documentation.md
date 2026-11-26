@@ -1079,3 +1079,18 @@ python -m unittest tests.test_day13_bert -v
 ### Current status
 
 The Day 13 workflow is implemented and integrated into the repository without overwriting the Day 12 code. The scripts are ready for execution on a real local Amazon review dataset and a local BERT checkpoint; if the dataset or model artifact is unavailable, the code raises a clear instruction instead of claiming a result that did not occur.
+
+## Day 16 — Creative variations and video
+
+Day 16 extends the existing [marketing generator](src/marketing/marketing_image_generator.py)
+with cached Diffusers img2img pipelines and campaign curation. The
+[CLI](src/marketing/day16.py) accepts local catalog images, sweeps controlled
+strength/guidance settings, and produces an offline comparison gallery. Users
+persist selected variation IDs in playback order, then export a real MP4 using
+OpenCV crossfades and a portable campaign ZIP with reproduction metadata.
+
+See the [Day 16 devlog](Docs/devlogs/day16.md) for setup, commands, architecture,
+verification evidence and resource limitations. Automated checks mock diffusion
+but exercise real MP4/ZIP export. A separate CPU inference smoke run used a cached
+Stable Diffusion checkpoint and a synthetic product image; it does not establish
+production product fidelity. No voice or CLIP features are included.

@@ -1076,3 +1076,37 @@ These locations keep the generated assets local and separate from the trained mo
 ### Day 15 devlog
 
 See `Docs/devlogs/day15.md` for the implementation narrative, limitations, and future extension notes for this increment.
+
+## Day 16 — Product Image Variations and Promo Clips
+
+The existing marketing module now supports Diffusers img2img with catalog-image
+initialization, bounded strength/guidance sweeps, fixed seeds, an offline HTML
+review gallery, persisted ordered selections, and downloadable campaign ZIPs.
+Each bundle contains selected images, source initialization, an MP4 crossfade
+clip and a reproducibility manifest. The clip interpolates generated stills;
+it does not claim model-generated motion.
+
+From the repository root, using your own local product image:
+
+```powershell
+python -m src.marketing.day16 generate --image "path/to/product.jpg" --prompt "Premium studio product photo" --strengths 0.3 0.5 --guidance-scales 5 7.5
+# Replace the run directory below with the exact value printed by generate.
+python -m src.marketing.day16 review --run-dir "outputs/day16/runs/YOUR_RUN_ID" --select v004 v001
+python -m src.marketing.day16 curate --run-dir "outputs/day16/runs/YOUR_RUN_ID" --duration 6 --fps 12
+python -m unittest discover -s tests -p 'test_day1[56]*.py' -v
+```
+
+Open the run's `review.html` to compare images, download selections and, after
+curation, preview/download the clip and asset set. The browser's downloaded
+selection can be imported with `curate --selection-file <path>` instead of IDs.
+Refresh the page after curation. Review product identity, logos and colors before
+campaign use.
+
+Model: `stable-diffusion-v1-5/stable-diffusion-v1-5` by default, configurable with
+`--model-id` (including local checkpoints). PyTorch uses CUDA when available or
+CPU otherwise. Existing OpenCV handles MP4 encoding; no video model or additional
+video library is required. Pillow, NumPy and PyTorch are explicit requirements.
+Model access may require a shell `HF_TOKEN`; the CLI does not auto-load `.env`.
+
+See the [Day 16 devlog](Docs/devlogs/day16.md) for the complete walkthrough,
+output layout, dependencies, real-versus-mocked verification and limitations.

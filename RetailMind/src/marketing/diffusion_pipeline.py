@@ -11,13 +11,38 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - runtime fallback for missing torch
     torch = None
 
-try:
-    from diffusers import AutoPipelineForText2Image
-except ModuleNotFoundError:  # pragma: no cover - import guard for optional dependency
-    AutoPipelineForText2Image = None
-
 DEFAULT_MODEL_ID = "runwayml/stable-diffusion-v1-5"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_variation_pipeline(model_id: str, device: str | None = None, text_pipeline=None):
+    """Load img2img, optionally sharing the already loaded Day 15 components."""
+    if torch is None:
+        raise ModuleNotFoundError("PyTorch is required for image variations.")
+    if device not in (None, "cpu", "cuda"):
+        raise ValueError("device must be cpu or cuda.")
+    actual_device = device or resolve_device()
+    if actual_device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA was requested but is unavailable. Use --device cpu.")
+    try:
+        from diffusers import AutoPipelineForImage2Image
+        if text_pipeline is not None:
+            pipeline = AutoPipelineForImage2Image.from_pipe(text_pipeline)
+        else:
+            pipeline = AutoPipelineForImage2Image.from_pretrained(
+                model_id,
+                torch_dtype=torch.float16 if actual_device == "cuda" else torch.float32,
+                token=os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACE_TOKEN") or None,
+            )
+        pipeline = pipeline.to(actual_device)
+        if actual_device == "cuda":
+            pipeline.enable_attention_slicing()
+        return pipeline, actual_device
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not load img2img model '{model_id}'. Check diffusers/transformers, "
+            "model access, HF_TOKEN, network/cache, and available memory."
+        ) from exc
 
 
 def resolve_device() -> str:
@@ -44,10 +69,12 @@ def load_diffusion_pipeline(
     use_memory_optimizations: bool = True,
 ) -> tuple[Any, str]:
     """Load the required Diffusers pipeline once and return the pipeline and actual runtime device."""
-    if AutoPipelineForText2Image is None:
+    try:
+        from diffusers import AutoPipelineForText2Image
+    except ImportError as exc:
         raise ModuleNotFoundError(
             "The diffusers package is required for Day 15. Install it with 'pip install diffusers' and keep the project dependency list current."
-        )
+        ) from exc
 
     _configure_hf_auth()
     actual_device = device or resolve_device()
