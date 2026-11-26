@@ -39,13 +39,20 @@ def main(argv=None):
         command.add_argument("--input-budget", type=int, default=8192)
         command.add_argument("--max-output-tokens", type=int, default=512)
         command.add_argument("--timeout", type=float, default=30)
+        command.add_argument("--retrieval-strategy", choices=["vector", "hybrid", "reranked"],
+                             help="Optional Day 20 retrieval; omission preserves the original Day 19 baseline")
         command.add_argument("--output-dir", default=str(OUTPUT / "reports"))
     args = parser.parse_args(argv)
     try:
         client = LLMClient(timeout=args.timeout)
+        retrieval_strategy = None
+        if args.retrieval_strategy:
+            from .advanced_retrieval import AdvancedRetriever, RetrievalConfig
+            retrieval_strategy = AdvancedRetriever(RetrievalConfig(strategy=args.retrieval_strategy,
+                vector_candidates=max(10, args.top_k)), device=args.device, local_files_only=args.local_files_only)
         assistant = GroundedQA(index_dir=args.index_dir, llm_client=client, device=args.device,
             local_files_only=args.local_files_only, context_bytes=args.context_bytes,
-            input_budget=args.input_budget, max_output_tokens=args.max_output_tokens)
+            input_budget=args.input_budget, max_output_tokens=args.max_output_tokens, retrieval_strategy=retrieval_strategy)
         if args.command == "ask":
             tts = None
             if args.speak:

@@ -1149,3 +1149,19 @@ Citation checks establish label membership, not semantic entailment. Real retrie
 and mocked generation were exercised; live LLM generation remains untested because
 API configuration was absent. See the [Day 19 devlog](Docs/devlogs/day19.md) for the
 walkthrough, intentional compatibility changes and remaining Day 20 scope.
+
+## Day 20 — Measured advanced retrieval
+
+[Advanced retrieval](src/rag/advanced_retrieval.py) adds filtered BM25/vector
+reciprocal rank fusion and cross-encoder reranking, preserving source identity
+and diagnostics through the existing grounded chain. [Experiments](src/rag/experiments.py)
+resolve curated references against the store, compare a fixed development split,
+persist selection evidence and validate configuration reloads. The
+[CLI](src/rag/day20.py) separately admits a one-time held-out evaluation.
+
+[RAGAS integration](src/rag/ragas_judge.py) uses explicit judge settings and the
+exact final answer/supplied context. No live judge calls were available; adapters
+were tested with mocks. Actual CPU dev metrics selected vector-only by the
+predeclared tie-break, and its held-out source coverage was 60%. These retrieval
+measurements do not establish answer faithfulness or readiness to ship. See the
+[Day 20 devlog](Docs/devlogs/day20.md) for evidence and reproduction commands.

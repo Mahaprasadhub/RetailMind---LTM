@@ -1198,3 +1198,29 @@ or canonical evidence abstentions. CLIP catalog search remains separate.
 
 See the [Day 19 devlog](Docs/devlogs/day19.md) for configuration, budgets, statuses,
 citation limitations, evaluation and real-versus-mocked execution evidence.
+
+## Day 20 — Hybrid Retrieval, Reranking and Evaluation
+
+Day 20 adds BM25-style keyword/vector RRF fusion, a reusable cross-encoder
+reranker, fixed dev/test evaluation, persisted configuration selection and
+explicit opt-in RAGAS judging. It reuses the Day 19 answer/citation/TTS pipeline;
+the original vector-only baseline remains available.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m src.rag.day20 ask --question "Does SKU-1001 support stereo pairing?" --strategy reranked --top-k 1
+python -m src.rag.day20 compare --top-k 1
+python -m src.rag.day20 ask --config outputs/day20/selected_config.json --question "What is the return window?"
+python -m src.rag.day20 heldout
+```
+
+These commands default to retrieval-only. `--generate` explicitly enables the
+configured LLM; judged comparisons additionally require `--judge`, with a bounded
+sample cap. Missing judge scores are reported, not invented. The held-out command
+admits one run per frozen selection; this workspace has already completed it.
+
+Real dev retrieval coverage was 90% vector, 70% hybrid and 90% reranked. The declared
+tie-break selected vector; its one-time held-out coverage was 60%. This is a tiny
+three-chunk corpus, and live answer quality/RAGAS scores remain unmeasured without
+API configuration. See the [Day 20 devlog](Docs/devlogs/day20.md) for metrics,
+dependencies, timings, selection evidence, commands and limitations.

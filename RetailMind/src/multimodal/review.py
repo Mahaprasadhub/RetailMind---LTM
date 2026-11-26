@@ -44,7 +44,7 @@ def render_response(response, output_dir=None):
             metadata = passage["metadata"]
             flags = ("cited" if passage["label"] in cited else "not cited") + ("; supplied to generation client" if passage["label"] in supplied else "; selected only, not sent")
             cards.append(f'<article><h2>{escape(passage["label"])} · {escape(flags)}</h2>'
-                f'<p>Cosine: {passage["score"]:.4f} · {escape(metadata["source_type"])}</p>'
+                f'<p>{escape(metadata.get("score_type", "cosine"))}: {passage["score"]:.4f} · {escape(metadata["source_type"])}</p>'
                 f'<p>{escape(metadata["source_path"])}</p><p>Product: {escape(metadata.get("product_id", "—"))} · Section: {escape(metadata.get("section", "—"))}</p>'
                 f'<p style="white-space:pre-wrap">{escape(passage["text"])}</p>'
                 f'<small>Chunk: {escape(passage["chunk_id"])}<br>Document: {escape(passage["document_id"])}</small></article>')

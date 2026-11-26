@@ -5,6 +5,7 @@ import json
 import re
 import math
 from pathlib import Path
+from time import perf_counter
 
 from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
@@ -58,7 +59,7 @@ def validate_completion(raw, passages, max_answer_chars=6000):
 class GroundedQA:
     def __init__(self, *, index_dir=None, knowledge_base=None, llm_client=None,
                  local_files_only=False, device=None, context_bytes=8000, input_budget=8192,
-                 max_output_tokens=512, history_bytes=1500):
+                 max_output_tokens=512, history_bytes=1500, retrieval_strategy=None):
         bounded_int(context_bytes, "context_bytes", 256, 32000)
         bounded_int(input_budget, "input_budget", 2048, 64000)
         bounded_int(max_output_tokens, "max_output_tokens", 64, 2048)
@@ -67,6 +68,7 @@ class GroundedQA:
             raise ValueError("Input budget must reserve room for system instructions, question and output.")
         self.index_dir = Path(index_dir or PROJECT_ROOT / "outputs/day18/knowledge_base")
         self.knowledge_base = knowledge_base
+        self.retrieval_strategy = retrieval_strategy
         self.client = llm_client if llm_client is not None else LLMClient()
         self.local_files_only, self.device = local_files_only, device
         self.context_bytes, self.input_budget = context_bytes, input_budget
@@ -102,7 +104,15 @@ class GroundedQA:
             if hasattr(kb, "manifest"):
                 check_sources(kb.manifest["corpus"]["sources"])
                 state["build_id"] = kb.manifest["build_id"]
-            docs = kb.as_retriever(top_k=state["top_k"], filters=state["filters"]).invoke(state["question"])
+            started = perf_counter()
+            if self.retrieval_strategy is None:
+                docs = kb.as_retriever(top_k=state["top_k"], filters=state["filters"]).invoke(state["question"])
+            else:
+                retrieved = self.retrieval_strategy.retrieve(kb, state["question"], top_k=state["top_k"], filters=state["filters"])
+                docs = retrieved["documents"]
+                state.update(retrieval_candidates=retrieved["candidates"], ranked_candidates=retrieved["ranked_candidates"],
+                             retrieval_diagnostics=retrieved["diagnostics"])
+            state["retrieval_seconds"] = perf_counter() - started
             seen = set()
             for doc in docs:
                 meta = dict(doc.metadata)
@@ -118,7 +128,9 @@ class GroundedQA:
                     seen.add(meta["chunk_id"])
                     state["retrieved_passages"].append({"text": doc.page_content, "chunk_id": meta["chunk_id"],
                         "document_id": meta["document_id"], "score": meta["score"], "metadata": meta})
-        except Exception:
+        except Exception as exc:
+            if hasattr(exc, "diagnostics"):
+                state["retrieval_diagnostics"] = exc.diagnostics
             state.update(status="retrieval_error", answer="Knowledge retrieval failed. Verify the Day 18 store, source freshness, embedding cache and index compatibility.", error_code="retrieval")
         return state
 
@@ -176,6 +188,7 @@ class GroundedQA:
             state.update(status="configuration_error", answer="Live grounded generation is unavailable. Configure the LLM API or use retrieval-only mode.", error_code="configuration")
             return state
         state.update(generation_attempted=True, supplied_passages=state["context_passages"])
+        started = perf_counter()
         try:
             raw = self.client.generate_messages(state["messages"], temperature=0.0, max_tokens=self.max_output_tokens)
             state["completion_received"] = True
@@ -186,6 +199,7 @@ class GroundedQA:
             state.update(status="generation_error", answer="The model response failed schema or citation validation. No validated response is available.", error_code="invalid_completion", citation_validation="failed")
         except Exception:
             state.update(status="generation_error", answer="Grounded generation failed. No generated answer is available.", error_code="generation")
+        state["generation_seconds"] = perf_counter() - started
         return state
 
     def finalize(self, state):
