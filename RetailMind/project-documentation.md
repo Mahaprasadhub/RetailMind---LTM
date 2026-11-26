@@ -1111,3 +1111,23 @@ ranked scores and optional audio playback/download. The default English TTS mode
 is noncommercial; model and dataset limitations remain explicit. See the
 [Day 17 devlog](Docs/devlogs/day17.md) for commands and verification. Vector DBs
 and speech recognition remain outside scope.
+
+## Day 18 — RAG foundation and vector persistence
+
+The [RAG package](src/rag/) ingests actual product/policy/FAQ sources into
+LangChain Documents, chunks them using model-token-aware recursive splitting,
+embeds them with sentence-transformers and persists a normalized FAISS index.
+Native index files and JSON text/provenance manifests avoid pickle reloads.
+Verified full rebuilds switch an active-generation pointer; freshness/integrity
+checks detect source edits, corrupt files and incompatible query encoders.
+
+The [CLI](src/rag/day18.py) exposes corpus inspection, building, store inspection,
+filtered queries and source-grounded retrieval evaluation. The existing
+[knowledge retriever](src/assistant/knowledge_retriever.py) has an explicit opt-in
+semantic method, while its default behavior remains unchanged. A LangChain
+BaseRetriever adapter supplies passages for later RAG chains.
+
+See the [Day 18 devlog](Docs/devlogs/day18.md) for the walkthrough and evidence.
+Real CPU inference and independent-process FAISS reloads succeeded on the actual
+three-chunk corpus; the tiny labeled set scored hit@1 of 5/6. Out-of-corpus queries
+are excluded from that metric. No Day 19 answer-generation chain is implemented.

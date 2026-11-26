@@ -1143,3 +1143,31 @@ not probabilities or guaranteed product recognition.
 
 See the [Day 17 devlog](Docs/devlogs/day17.md) for setup, dataset formats, the full
 walkthrough, safe index persistence, verification evidence and limitations.
+
+## Day 18 — Persistent Semantic Knowledge Base
+
+Day 18 indexes real product metadata and policy/FAQ documents with
+sentence-transformers, LangChain Documents/token-aware chunking, and native
+FAISS cosine search. JSON stores passage text/provenance without pickle reloads.
+Full rebuilds publish verified generations atomically; source hashes identify
+stale stores. The existing assistant retains its default behavior and gains an
+explicit semantic-passage retrieval method. Day 17 CLIP search stays separate.
+
+From the repository root:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m src.rag.day18 corpus
+python -m src.rag.day18 build --device cpu
+python -m src.rag.day18 inspect
+python -m src.rag.day18 query --text "What is the return window?" --source-type policy --top-k 3
+python -m src.rag.day18 evaluate --top-k 1
+```
+
+The existing catalog/policies work without images or the Fashion dataset. Open
+the printed review page to inspect passages, ranks and provenance. Higher cosine
+scores rank first; scores do not establish confidence or answerability. This
+increment provides retrieval only; Day 19 adds grounded answer generation.
+
+See the [Day 18 devlog](Docs/devlogs/day18.md) for dependencies, token limits,
+custom sources, rebuilds, LangChain integration, real-model evidence and evaluation.

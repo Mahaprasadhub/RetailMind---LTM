@@ -1,0 +1,34 @@
+[
+  {
+    "query": "Which speaker supports stereo pairing?",
+    "expected": {"source_type": "product", "product_id": "SKU-1001", "contains": "stereo pairing"}
+  },
+  {
+    "query": "Which tracker monitors heart rate and sleep?",
+    "expected": {"source_type": "product", "product_id": "SKU-1002", "contains": "sleep"}
+  },
+  {
+    "query": "What is the store return window for unopened items?",
+    "expected": {"source_name": "support_policies.txt", "source_type": "policy", "contains": "30 days"}
+  },
+  {
+    "query": "How long does standard shipping take?",
+    "expected": {"source_name": "support_policies.txt", "source_type": "policy", "contains": "3-5 business days"}
+  },
+  {
+    "query": "When will my approved refund be processed after inspection?",
+    "expected": {"source_name": "support_policies.txt", "source_type": "policy", "contains": "5-7 business days"}
+  },
+  {
+    "query": "What warranty does the Smart Speaker have?",
+    "expected": {"source_type": "product", "product_id": "SKU-1001", "contains": "12-month"}
+  },
+  {
+    "query": "What is the international customs duty for a shipment to Japan?",
+    "out_of_corpus": true
+  },
+  {
+    "query": "Can I exchange opened clothing for a different size?",
+    "out_of_corpus": true
+  }
+]

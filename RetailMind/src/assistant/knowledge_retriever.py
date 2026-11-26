@@ -78,6 +78,17 @@ class KnowledgeRetriever:
         self.policy_path = Path(policy_path) if policy_path is not None else POLICY_PATH
         self.catalog = load_product_catalog(self.product_catalog_path)
         self.policies = load_support_policy(self.policy_path)
+        self._semantic_stores = {}
+
+    def retrieve_semantic_passages(self, query: str, limit: int = 3, *, index_dir=None, filters=None, knowledge_base=None):
+        """Opt-in Day 18 retrieval only; existing lexical assistant behavior stays intact."""
+        if knowledge_base is None:
+            from src.rag.store import KnowledgeBase
+            target = Path(index_dir or PROJECT_ROOT / "outputs/day18/knowledge_base").resolve()
+            if target not in self._semantic_stores:
+                self._semantic_stores[target] = KnowledgeBase(target)
+            knowledge_base = self._semantic_stores[target]
+        return knowledge_base.search(query, top_k=limit, filters=filters)
 
     def retrieve_knowledge(self, query: str, limit: int = 3) -> dict[str, Any]:
         query_tokens = _tokenise(query)
