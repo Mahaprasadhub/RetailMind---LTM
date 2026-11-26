@@ -1131,3 +1131,21 @@ See the [Day 18 devlog](Docs/devlogs/day18.md) for the walkthrough and evidence.
 Real CPU inference and independent-process FAISS reloads succeeded on the actual
 three-chunk corpus; the tiny labeled set scored hit@1 of 5/6. Out-of-corpus queries
 are excluded from that metric. No Day 19 answer-generation chain is implemented.
+
+## Day 19 — Retrieval-grounded support Q&A
+
+The [grounded pipeline](src/rag/grounded_qa.py) composes Day 18 retrieval,
+whole-passage context packing, role-separated grounding instructions, LLM API
+invocation and structural citation validation through LangChain. The existing
+[support assistant](src/assistant/support_chatbot.py) now defaults to RAG; older
+behavior requires explicit legacy mode. Failed retrieval/configuration/generation
+does not produce a rule-based fallback. History and optional TTS preserve final
+validated user-facing responses.
+
+The [Day 19 CLI](src/rag/day19.py) provides Q&A and transparent evaluation with
+HTML/JSON evidence reports. The [LLM client](src/assistant/llm_client.py) reuses its
+existing environment configuration with sanitized API errors and bounded timeouts.
+Citation checks establish label membership, not semantic entailment. Real retrieval
+and mocked generation were exercised; live LLM generation remains untested because
+API configuration was absent. See the [Day 19 devlog](Docs/devlogs/day19.md) for the
+walkthrough, intentional compatibility changes and remaining Day 20 scope.

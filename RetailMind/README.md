@@ -1171,3 +1171,30 @@ increment provides retrieval only; Day 19 adds grounded answer generation.
 
 See the [Day 18 devlog](Docs/devlogs/day18.md) for dependencies, token limits,
 custom sources, rebuilds, LangChain integration, real-model evidence and evaluation.
+
+## Day 19 — Grounded Q&A over the Day 18 Knowledge Base
+
+Support answers now default to a LangChain RAG pipeline: retrieve Day 18 passages,
+pack whole-source context, call the configured LLM, and validate JSON/source labels.
+Reports show answer/status, citations, exact passages and provenance. Valid labels
+do not prove factual support; semantic verification is not claimed. Missing API
+configuration and generation/retrieval failures return explicit statuses, without
+falling back to the old responder.
+
+```powershell
+python -m src.rag.day18 inspect
+python -m src.rag.day19 ask --question "What is the return window?" --mode retrieval_only --source-type policy
+# After exporting the existing RETAILMIND_LLM_API_KEY, BASE_URL and MODEL settings:
+python -m src.rag.day19 ask --question "Does the Smart Speaker support stereo pairing?"
+python -m src.rag.day19 evaluate --retrieval-only
+```
+
+Use the full environment names `RETAILMIND_LLM_API_KEY`,
+`RETAILMIND_LLM_BASE_URL`, and `RETAILMIND_LLM_MODEL`; `.env` is not auto-loaded.
+The same public support methods now use RAG even with `use_llm=False`.
+Historical behavior requires explicit `mode="legacy"` or CLI `--mode legacy`.
+Optional `--speak` uses the existing TTS service only for final accepted answers
+or canonical evidence abstentions. CLIP catalog search remains separate.
+
+See the [Day 19 devlog](Docs/devlogs/day19.md) for configuration, budgets, statuses,
+citation limitations, evaluation and real-versus-mocked execution evidence.

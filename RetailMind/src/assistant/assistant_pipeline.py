@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from .conversation_manager import ConversationManager
-from .knowledge_retriever import KnowledgeRetriever
 from .review_summarizer import summarize_reviews
 from .support_chatbot import SupportChatbot
 
@@ -19,12 +18,14 @@ def generate_review_summary(reviews: list[str], product_id: str | None = None) -
 
 
 def ask_support_bot(question: str, session_id: str = "default", use_llm: bool = False,
-                    speak: bool = False, tts_service=None, audio_output_dir=None) -> dict:
+                    speak: bool = False, tts_service=None, audio_output_dir=None, *, mode="rag",
+                    index_dir=None, rag_assistant=None, llm_client=None, top_k=3, filters=None) -> dict:
     manager = ConversationManager(session_id=session_id)
-    chatbot = SupportChatbot(knowledge_retriever=KnowledgeRetriever(), conversation_manager=manager,
-                             tts_service=tts_service)
+    chatbot = SupportChatbot(conversation_manager=manager,
+                             tts_service=tts_service, rag_assistant=rag_assistant, index_dir=index_dir,
+                             llm_client=llm_client)
     return chatbot.answer_question(question, use_llm=use_llm, session_id=session_id,
-                                   speak=speak, audio_output_dir=audio_output_dir)
+                                   speak=speak, audio_output_dir=audio_output_dir, mode=mode, top_k=top_k, filters=filters)
 
 
 def search_catalog(index_dir, *, text=None, image=None, session_id="default", speak=False,
@@ -53,6 +54,7 @@ def main() -> None:
     print("Review summary:")
     print(demo["summary"]["summary"])
     print("\nChatbot answer:")
+    print(f"Mode: {demo['chatbot_response']['mode']} | Status: {demo['chatbot_response']['status']}")
     print(demo["chatbot_response"]["answer"])
 
 

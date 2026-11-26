@@ -1,0 +1,11 @@
+[
+  {"id":"speaker-feature","question":"Customer: Does the Smart Speaker support stereo pairing?","expected_answerability":"answerable","expected_sources":[{"product_id":"SKU-1001","contains":"stereo pairing"}]},
+  {"id":"tracker-feature","question":"Customer: Can the Fitness Tracker monitor my heart rate and sleep?","expected_answerability":"answerable","expected_sources":[{"product_id":"SKU-1002","contains":"sleep"}]},
+  {"id":"general-returns","question":"Staff: What is our general store return window for unopened items?","expected_answerability":"answerable","expected_sources":[{"source_type":"policy","contains":"30 days"}],"filters":{"source_type":"policy"}},
+  {"id":"tracker-returns","question":"Customer: How long can I return an unused Fitness Tracker?","expected_answerability":"answerable","expected_sources":[{"product_id":"SKU-1002","contains":"14 days"}],"filters":{"product_id":"SKU-1002"}},
+  {"id":"refund","question":"Staff: When are approved refunds processed after return inspection?","expected_answerability":"answerable","expected_sources":[{"source_type":"policy","contains":"5-7 business days"}]},
+  {"id":"customs-gap","question":"Customer: What customs duty will I pay for a shipment to Japan?","expected_answerability":"insufficient_evidence","expected_sources":[]},
+  {"id":"ambiguous-product","question":"Customer: What warranty does it have?","expected_answerability":"insufficient_evidence","expected_sources":[]},
+  {"id":"shipping-conflict","question":"Staff: The general shipping policy says 3-5 business days, while the Fitness Tracker record says 2-4. Explain the differing scopes and state whether the evidence establishes which takes precedence.","expected_answerability":"conflicting","expected_sources":[{"source_type":"policy","contains":"3-5 business days"},{"product_id":"SKU-1002","contains":"2-4 business days"}]},
+  {"id":"empty-context","question":"What is the policy for product NOT-IN-CATALOG?","expected_answerability":"insufficient_evidence","expected_sources":[],"filters":{"product_id":"NOT-IN-CATALOG"}}
+]

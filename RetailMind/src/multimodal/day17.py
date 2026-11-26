@@ -36,6 +36,7 @@ def main(argv=None):
     support = commands.add_parser("support", help="Ask the existing grounded support assistant")
     support.add_argument("--question", required=True)
     support.add_argument("--use-llm", action="store_true", help="Use the existing optional LLM configuration")
+    support.add_argument("--mode", choices=["rag", "retrieval_only", "legacy"], default="rag")
     for command in (build, search, support):
         command.add_argument("--device", choices=["cpu", "cuda"])
         command.add_argument("--local-files-only", action="store_true", help="Use cached models only")
@@ -73,11 +74,15 @@ def main(argv=None):
             tts = TTSService(args.tts_model, revision=args.tts_revision, device=args.device,
                               local_files_only=args.local_files_only) if args.speak else None
             index = ProductSearch(args.index_dir, device=args.device, local_files_only=args.local_files_only) if args.command == "search" else None
+            rag = None
+            if args.command == "support" and args.mode != "legacy":
+                from src.rag.grounded_qa import GroundedQA
+                rag = GroundedQA(device=args.device, local_files_only=args.local_files_only)
             bot = SupportChatbot(conversation_manager=ConversationManager(session_id=args.session),
-                                  tts_service=tts, product_search=index)
+                                  tts_service=tts, product_search=index, rag_assistant=rag)
             if args.command == "support":
                 result = bot.answer_question(args.question, use_llm=args.use_llm, speak=args.speak,
-                                               audio_output_dir=args.audio_dir)
+                                               audio_output_dir=args.audio_dir, mode=args.mode)
             else:
                 result = bot.search_products(text=args.text, image=args.image, top_k=args.top_k,
                                               image_weight=args.image_weight, speak=args.speak,

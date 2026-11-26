@@ -20,18 +20,54 @@ class SupportChatbot:
         conversation_manager: ConversationManager | None = None,
         tts_service=None,
         product_search=None,
+        rag_assistant=None,
+        index_dir=None,
     ) -> None:
-        self.knowledge_retriever = knowledge_retriever if knowledge_retriever is not None else KnowledgeRetriever()
+        # The legacy loader can create sample files; never initialize it in default RAG mode.
+        self.knowledge_retriever = knowledge_retriever
         self.llm_client = llm_client if llm_client is not None else LLMClient()
         self.conversation_manager = conversation_manager if conversation_manager is not None else ConversationManager()
         self.tts_service = tts_service
         self.product_search = product_search
+        self.rag_assistant = rag_assistant
+        self.index_dir = index_dir
 
     def answer_question(self, question: str, use_llm: bool = False, session_id: str | None = None,
-                        speak: bool = False, audio_output_dir=None) -> dict[str, Any]:
+                        speak: bool = False, audio_output_dir=None, *, mode="rag", top_k=3, filters=None) -> dict[str, Any]:
+        """Day 19 defaults to RAG. use_llm is retained for explicit legacy mode only."""
+        if mode not in ("rag", "retrieval_only", "legacy"):
+            raise ValueError("mode must be rag, retrieval_only or legacy.")
+        if not isinstance(question, str) or not question.strip() or len(question) > 4000:
+            raise ValueError("Question must contain 1–4000 characters.")
+        if mode == "legacy":
+            result = self._answer_legacy_question(question, use_llm=use_llm, session_id=session_id,
+                                                   speak=speak, audio_output_dir=audio_output_dir)
+            result.update(mode="legacy", status="legacy_answer", semantic_support_verified=False)
+            return result
+        if session_id is not None and self.conversation_manager.session_id != session_id:
+            self.conversation_manager = ConversationManager(session_id=session_id, storage_path=self.conversation_manager.storage_path)
+        if self.rag_assistant is None:
+            from src.rag.grounded_qa import GroundedQA
+            self.rag_assistant = GroundedQA(index_dir=self.index_dir, llm_client=self.llm_client)
+        result = self.rag_assistant.answer(question, top_k=top_k, filters=filters,
+            history=self.conversation_manager.get_history(), retrieval_only=mode == "retrieval_only")
+        self.conversation_manager.add_user_message(question)
+        self.conversation_manager.add_assistant_message(result["answer"])
+        result.update(session_id=self.conversation_manager.session_id,
+                      history_length=len(self.conversation_manager.get_history()))
+        # Only validated answers and the canonical abstention can be spoken in RAG mode.
+        if speak and result["status"] not in ("answered", "insufficient_evidence"):
+            result["voice"] = {"status": "skipped", "reason": "No validated answer or evidence abstention to speak."}
+            return result
+        return self._with_voice(result, speak, audio_output_dir)
+
+    def _answer_legacy_question(self, question: str, use_llm: bool = False, session_id: str | None = None,
+                                speak: bool = False, audio_output_dir=None) -> dict[str, Any]:
         if session_id is not None and self.conversation_manager.session_id != session_id:
             self.conversation_manager = ConversationManager(session_id=session_id, storage_path=self.conversation_manager.storage_path)
 
+        if self.knowledge_retriever is None:
+            self.knowledge_retriever = KnowledgeRetriever()
         context = self.knowledge_retriever.retrieve_knowledge(question, limit=3)
         knowledge_context = "\n".join(
             [

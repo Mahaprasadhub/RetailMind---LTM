@@ -31,7 +31,7 @@ class Day14AssistantTests(unittest.TestCase):
         manager = ConversationManager(session_id="day14-test")
         manager.clear()
         chatbot = SupportChatbot(conversation_manager=manager)
-        response = chatbot.answer_question("What is the return window for unopened products?")
+        response = chatbot.answer_question("What is the return window for unopened products?", mode="legacy")
         self.assertIn("return", response["answer"].lower())
         self.assertGreater(len(manager.get_history()), 1)
 
