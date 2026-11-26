@@ -4,6 +4,8 @@ from importlib import import_module
 
 __all__ = [
     "ask_support_bot",
+    "search_catalog",
+    "TTSService",
     "ConversationManager",
     "generate_review_summary",
     "KnowledgeRetriever",
@@ -19,6 +21,8 @@ __all__ = [
 def __getattr__(name):
     mapping = {
         "ask_support_bot": ("src.assistant.assistant_pipeline", "ask_support_bot"),
+        "search_catalog": ("src.assistant.assistant_pipeline", "search_catalog"),
+        "TTSService": ("src.assistant.tts", "TTSService"),
         "ConversationManager": ("src.assistant.conversation_manager", "ConversationManager"),
         "generate_review_summary": ("src.assistant.assistant_pipeline", "generate_review_summary"),
         "KnowledgeRetriever": ("src.assistant.knowledge_retriever", "KnowledgeRetriever"),

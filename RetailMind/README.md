@@ -1110,3 +1110,36 @@ Model access may require a shell `HF_TOKEN`; the CLI does not auto-load `.env`.
 
 See the [Day 16 devlog](Docs/devlogs/day16.md) for the complete walkthrough,
 output layout, dependencies, real-versus-mocked verification and limitations.
+
+## Day 17 — Voice Support and Multimodal Product Search
+
+The existing assistant now supports optional English TTS replies, while a local
+CLIP index enables search by description or reference image. Image and text
+embeddings remain separate, with configurable text-query weighting and exact
+NumPy cosine ranking. Static review pages show thumbnails/ranks and provide WAV
+playback/download. Speech failures preserve successful text answers and history.
+
+From the repository root, after supplying local catalog images and metadata:
+
+```powershell
+python -m src.multimodal.day17 prepare --metadata "data/fashion-product-images-small/styles.csv" --limit 100
+python -m src.multimodal.day17 build --batch-size 8
+python -m src.multimodal.day17 inspect
+python -m src.multimodal.day17 search --text "red t-shirt" --top-k 5
+python -m src.multimodal.day17 search --image "path/to/product.jpg" --top-k 5
+python -m src.multimodal.day17 support --question "What is the return window?" --speak
+```
+
+The repository's support catalog currently has no image paths; preparation reports
+missing images until real references are supplied. Kaggle IDs are namespaced and
+are not treated as RetailMind SKUs. No dataset is downloaded automatically.
+
+Default models are `openai/clip-vit-base-patch32` and `facebook/mms-tts-eng`.
+The latter has a noncommercial license: commercial use requires an appropriate
+replacement or permission. No additional audio library is required. See
+`python -m src.multimodal.day17 --help` and individual subcommand help for model,
+device, offline-cache and output options. Similarity scores are ranking signals,
+not probabilities or guaranteed product recognition.
+
+See the [Day 17 devlog](Docs/devlogs/day17.md) for setup, dataset formats, the full
+walkthrough, safe index persistence, verification evidence and limitations.

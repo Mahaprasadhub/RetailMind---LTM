@@ -18,12 +18,17 @@ class SupportChatbot:
         knowledge_retriever: KnowledgeRetriever | None = None,
         llm_client: LLMClient | None = None,
         conversation_manager: ConversationManager | None = None,
+        tts_service=None,
+        product_search=None,
     ) -> None:
         self.knowledge_retriever = knowledge_retriever if knowledge_retriever is not None else KnowledgeRetriever()
         self.llm_client = llm_client if llm_client is not None else LLMClient()
         self.conversation_manager = conversation_manager if conversation_manager is not None else ConversationManager()
+        self.tts_service = tts_service
+        self.product_search = product_search
 
-    def answer_question(self, question: str, use_llm: bool = False, session_id: str | None = None) -> dict[str, Any]:
+    def answer_question(self, question: str, use_llm: bool = False, session_id: str | None = None,
+                        speak: bool = False, audio_output_dir=None) -> dict[str, Any]:
         if session_id is not None and self.conversation_manager.session_id != session_id:
             self.conversation_manager = ConversationManager(session_id=session_id, storage_path=self.conversation_manager.storage_path)
 
@@ -57,13 +62,42 @@ class SupportChatbot:
             answer = self._grounded_answer(question, knowledge_context)
 
         self.conversation_manager.add_assistant_message(answer)
-        return {
+        response = {
             "question": question,
             "answer": answer,
             "session_id": self.conversation_manager.session_id,
             "knowledge_sources": {"products": context.get("products", []), "policy_matches": context.get("policy_matches", [])},
             "history_length": len(self.conversation_manager.get_history()),
         }
+        return self._with_voice(response, speak, audio_output_dir)
+
+    def _with_voice(self, response, speak, output_dir):
+        if speak:
+            from .tts import TTSService, attach_voice
+            if self.tts_service is None:
+                self.tts_service = TTSService()
+            return attach_voice(response, self.tts_service, output_dir)
+        return response
+
+    def search_products(self, *, text=None, image=None, top_k=5, image_weight=1.0,
+                        speak=False, audio_output_dir=None):
+        """Explicit catalog intent keeps existing policy-question routing unchanged."""
+        if self.product_search is None:
+            raise ValueError("Configure ProductSearch with a prepared Day 17 index first.")
+        products = self.product_search.search(text=text, image=image, top_k=top_k, image_weight=image_weight)
+        question = text if text is not None else f"Find products similar to image: {image}"
+        answer = "Catalog matches: " + "; ".join(f"{p['product_id']}: {p['name']}" for p in products)
+        if not products:
+            answer = "No catalog matches were returned."
+        self.conversation_manager.add_user_message(question)
+        self.conversation_manager.add_assistant_message(answer)
+        response = {"question": question, "answer": answer, "products": products,
+                    "search_settings": {"query_type": "text" if text is not None else "image",
+                                        "top_k": top_k, "image_weight": image_weight},
+                    "session_id": self.conversation_manager.session_id,
+                    "history_length": len(self.conversation_manager.get_history()),
+                    "score_notice": "Cosine similarity ranks matches; it is not a probability or guaranteed product identification."}
+        return self._with_voice(response, speak, audio_output_dir)
 
     def _grounded_answer(self, question: str, knowledge_context: str) -> str:
         lower_question = question.lower()

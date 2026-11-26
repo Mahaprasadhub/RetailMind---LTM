@@ -1094,3 +1094,20 @@ verification evidence and resource limitations. Automated checks mock diffusion
 but exercise real MP4/ZIP export. A separate CPU inference smoke run used a cached
 Stable Diffusion checkpoint and a synthetic product image; it does not establish
 production product fidelity. No voice or CLIP features are included.
+
+## Day 17 — Optional voice replies and CLIP catalog retrieval
+
+The [support assistant](src/assistant/support_chatbot.py) adds optional VITS speech
+and explicit product-search intent while preserving earlier policy/history
+behavior. The new [multimodal package](src/multimodal/) validates real catalog
+image/text records, builds normalized CLIP image and description matrices, and
+performs exact local NumPy ranking. JSON/NumPy manifests record source hashes,
+model revisions, preprocessing and row mapping; stale or incompatible indexes
+require rebuilding. Voice is written with Python's standard WAV support.
+
+The [Day 17 CLI](src/multimodal/day17.py) offers preparation, indexing, inspection,
+text/image queries and spoken support. Local result pages include thumbnails,
+ranked scores and optional audio playback/download. The default English TTS model
+is noncommercial; model and dataset limitations remain explicit. See the
+[Day 17 devlog](Docs/devlogs/day17.md) for commands and verification. Vector DBs
+and speech recognition remain outside scope.
