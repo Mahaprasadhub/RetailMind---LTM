@@ -1165,3 +1165,21 @@ were tested with mocks. Actual CPU dev metrics selected vector-only by the
 predeclared tie-break, and its held-out source coverage was 60%. These retrieval
 measurements do not establish answer faithfulness or readiness to ship. See the
 [Day 20 devlog](Docs/devlogs/day20.md) for evidence and reproduction commands.
+
+## Day 21 — Single-agent read-only tool use
+
+The [agent package](src/agents/) prepares bounded Online Retail II-compatible
+CSV/XLSX inputs and exposes exact order/inventory lookup services as typed
+LangChain tools. One bounded function-calling loop uses the existing LLM client
+and RAG assistant. It validates IDs/arguments, rejects unknown/repeated calls,
+preserves partial observations and provides qualified tool/RAG references.
+
+Transaction data does not establish live stock or delivery; optional operational
+snapshots require explicit sources and timestamps. Lookup response wording is
+controlled by validated fields; policy prose comes from the existing RAG path.
+The [CLI](src/agents/day21.py) provides preparation, schema inspection, direct
+lookups, agent requests, synthetic demos and scripted scenario evaluation.
+
+See the [Day 21 devlog](Docs/devlogs/day21.md) for schemas, limitations and checks.
+No actual UCI records or live LLM API were available. The local staff/demo access
+model is not customer authentication, and Day 22 orchestration remains outside scope.

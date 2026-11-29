@@ -1224,3 +1224,30 @@ tie-break selected vector; its one-time held-out coverage was 60%. This is a tin
 three-chunk corpus, and live answer quality/RAGAS scores remain unmeasured without
 API configuration. See the [Day 20 devlog](Docs/devlogs/day20.md) for metrics,
 dependencies, timings, selection evidence, commands and limitations.
+
+## Day 21 — Read-Only Order and Inventory Agent
+
+Day 21 adds typed LangChain order/inventory tools and one bounded function-calling
+agent connected to the existing RAG assistant. Transaction history stays distinct
+from fulfillment/current stock, which require separately supplied as-of snapshots.
+The default support path remains RAG; agent mode is explicit. Final lookup facts
+are rendered from returned fields rather than unconstrained model wording.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m src.agents.day21 tools
+python -m src.agents.day21 demo
+python -m src.agents.day21 evaluate
+# After supplying a local dataset:
+python -m src.agents.day21 prepare --source "data/online_retail_II.xlsx" --limit 10000 --currency GBP
+python -m src.agents.day21 order --invoice-id YOUR_INVOICE_ID
+# After configuring the existing tool-capable LLM API:
+python -m src.agents.day21 ask --question "Look up invoice YOUR_INVOICE_ID and explain the general return policy."
+```
+
+`demo` and `evaluate` are explicitly synthetic/scripted, not live model evaluation.
+The actual UCI dataset is not downloaded automatically. There is no customer
+authentication layer: this is a local staff/demo workflow. No purchasing,
+cancellation, refund or stock mutation tool exists. See the
+[Day 21 devlog](Docs/devlogs/day21.md) for data schemas, snapshots, limits,
+configuration, execution evidence and remaining limitations.

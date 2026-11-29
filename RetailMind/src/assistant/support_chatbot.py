@@ -22,6 +22,8 @@ class SupportChatbot:
         product_search=None,
         rag_assistant=None,
         index_dir=None,
+        lookup_service=None,
+        tool_agent=None,
     ) -> None:
         # The legacy loader can create sample files; never initialize it in default RAG mode.
         self.knowledge_retriever = knowledge_retriever
@@ -31,12 +33,14 @@ class SupportChatbot:
         self.product_search = product_search
         self.rag_assistant = rag_assistant
         self.index_dir = index_dir
+        self.lookup_service = lookup_service
+        self.tool_agent = tool_agent
 
     def answer_question(self, question: str, use_llm: bool = False, session_id: str | None = None,
                         speak: bool = False, audio_output_dir=None, *, mode="rag", top_k=3, filters=None) -> dict[str, Any]:
         """Day 19 defaults to RAG. use_llm is retained for explicit legacy mode only."""
-        if mode not in ("rag", "retrieval_only", "legacy"):
-            raise ValueError("mode must be rag, retrieval_only or legacy.")
+        if mode not in ("rag", "retrieval_only", "legacy", "agent"):
+            raise ValueError("mode must be rag, retrieval_only, legacy or agent.")
         if not isinstance(question, str) or not question.strip() or len(question) > 4000:
             raise ValueError("Question must contain 1–4000 characters.")
         if mode == "legacy":
@@ -49,14 +53,22 @@ class SupportChatbot:
         if self.rag_assistant is None:
             from src.rag.grounded_qa import GroundedQA
             self.rag_assistant = GroundedQA(index_dir=self.index_dir, llm_client=self.llm_client)
-        result = self.rag_assistant.answer(question, top_k=top_k, filters=filters,
-            history=self.conversation_manager.get_history(), retrieval_only=mode == "retrieval_only")
+        if mode == "agent":
+            if self.tool_agent is None:
+                from src.agents.support_agent import SupportToolAgent
+                from src.agents.lookups import LookupService
+                self.tool_agent = SupportToolAgent(self.lookup_service or LookupService(), self.rag_assistant,
+                                                  llm_client=self.llm_client)
+            result = self.tool_agent.answer(question, history=self.conversation_manager.get_history())
+        else:
+            result = self.rag_assistant.answer(question, top_k=top_k, filters=filters,
+                history=self.conversation_manager.get_history(), retrieval_only=mode == "retrieval_only")
         self.conversation_manager.add_user_message(question)
         self.conversation_manager.add_assistant_message(result["answer"])
         result.update(session_id=self.conversation_manager.session_id,
                       history_length=len(self.conversation_manager.get_history()))
         # Only validated answers and the canonical abstention can be spoken in RAG mode.
-        if speak and result["status"] not in ("answered", "insufficient_evidence"):
+        if speak and result["status"] not in ("answered", "insufficient_evidence", "clarification_required"):
             result["voice"] = {"status": "skipped", "reason": "No validated answer or evidence abstention to speak."}
             return result
         return self._with_voice(result, speak, audio_output_dir)
