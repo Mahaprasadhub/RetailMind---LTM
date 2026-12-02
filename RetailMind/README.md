@@ -1277,3 +1277,26 @@ was unavailable without API configuration. This is a read-only local staff/demo
 workflow with no durable graph resume or customer authentication. See the
 [Day 22 devlog](Docs/devlogs/day22.md) for architecture, permissions, budgets,
 commands, test evidence, data limitations and the Day 23 boundary.
+
+## Day 23 — Experimental Retail LoRA Adapter
+
+Day 23 adds explicit/redacted instruction preparation, grouped splits,
+assistant-only loss masking, Transformers + PEFT adapter training, safe reload,
+base/adapter/API comparisons and opt-in `local_lora` grounded support generation.
+The API-backed assistant and tool/supervisor paths retain their defaults.
+
+```powershell
+python -m src.finetuning.day23 prepare --source data/finetuning/synthetic_support.json --output outputs/day23/my_prepared --exclude-eval data/finetuning/heldout_cases.json
+python -m src.finetuning.day23 inspect-model --allow-model-download
+python -m src.finetuning.day23 train --data outputs/day23/my_prepared --output outputs/day23/my_adapter --max-steps 2 --accumulation 1
+python -m src.finetuning.day23 ask --adapter outputs/day23/my_adapter --question "What is the return window for unopened items?"
+python -m unittest discover -s tests -p test_day23_lora.py -v
+```
+
+A real two-step CPU run trained and reloaded a 1.86 MB SmolLM2-135M adapter. Both
+base and adapter failed structural JSON/citation checks on the nine grounded
+comparison cases, so replacement is **not justified**. API comparison was unavailable;
+no cost-saving or quality-improvement claim is made. The existing RAG validator
+rejects unsupported output rather than falling back to invented answers. See the
+[Day 23 devlog](Docs/devlogs/day23.md) for full setup, privacy caveats, commands,
+measured results, 134 passing regression tests and limitations.

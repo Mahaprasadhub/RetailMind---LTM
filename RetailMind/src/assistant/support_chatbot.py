@@ -25,6 +25,7 @@ class SupportChatbot:
         lookup_service=None,
         tool_agent=None,
         orchestrator=None,
+        local_lora_client=None,
     ) -> None:
         # The legacy loader can create sample files; never initialize it in default RAG mode.
         self.knowledge_retriever = knowledge_retriever
@@ -37,12 +38,14 @@ class SupportChatbot:
         self.lookup_service = lookup_service
         self.tool_agent = tool_agent
         self.orchestrator = orchestrator
+        self.local_lora_client = local_lora_client
+        self.local_rag_assistant = None
 
     def answer_question(self, question: str, use_llm: bool = False, session_id: str | None = None,
                         speak: bool = False, audio_output_dir=None, *, mode="rag", top_k=3, filters=None) -> dict[str, Any]:
         """Day 19 defaults to RAG. use_llm is retained for explicit legacy mode only."""
-        if mode not in ("rag", "retrieval_only", "legacy", "agent", "orchestration"):
-            raise ValueError("mode must be rag, retrieval_only, legacy, agent or orchestration.")
+        if mode not in ("rag", "retrieval_only", "legacy", "agent", "orchestration", "local_lora"):
+            raise ValueError("mode must be rag, retrieval_only, legacy, agent, orchestration or local_lora.")
         if not isinstance(question, str) or not question.strip() or len(question) > 4000:
             raise ValueError("Question must contain 1–4000 characters.")
         if mode == "legacy":
@@ -55,7 +58,20 @@ class SupportChatbot:
         if self.rag_assistant is None:
             from src.rag.grounded_qa import GroundedQA
             self.rag_assistant = GroundedQA(index_dir=self.index_dir, llm_client=self.llm_client)
-        if mode == "orchestration":
+        if mode == "local_lora":
+            if self.local_lora_client is None:
+                raise ValueError('Explicitly configure a LocalLoRAClient for experimental local_lora mode.')
+            if self.local_rag_assistant is None:
+                from src.rag.grounded_qa import GroundedQA
+                base = self.rag_assistant
+                self.local_rag_assistant = GroundedQA(index_dir=base.index_dir, knowledge_base=base.knowledge_base,
+                    llm_client=self.local_lora_client, local_files_only=base.local_files_only,
+                    device=base.device, retrieval_strategy=base.retrieval_strategy,
+                    max_output_tokens=256, context_bytes=4000, input_budget=4096)
+            result = self.local_rag_assistant.answer(question, top_k=top_k, filters=filters,
+                history=self.conversation_manager.get_history())
+            result.update(mode='local_lora', execution='experimental_local_adapter_with_existing_rag')
+        elif mode == "orchestration":
             if self.orchestrator is None:
                 from src.agents.orchestrator import SupportWorkflow
                 from src.agents.lookups import LookupService

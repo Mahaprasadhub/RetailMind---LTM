@@ -20,12 +20,12 @@ def generate_review_summary(reviews: list[str], product_id: str | None = None) -
 def ask_support_bot(question: str, session_id: str = "default", use_llm: bool = False,
                     speak: bool = False, tts_service=None, audio_output_dir=None, *, mode="rag",
                     index_dir=None, rag_assistant=None, llm_client=None, top_k=3, filters=None,
-                    lookup_service=None, tool_agent=None, orchestrator=None) -> dict:
+                    lookup_service=None, tool_agent=None, orchestrator=None, local_lora_client=None) -> dict:
     manager = ConversationManager(session_id=session_id)
     chatbot = SupportChatbot(conversation_manager=manager,
                              tts_service=tts_service, rag_assistant=rag_assistant, index_dir=index_dir,
                              llm_client=llm_client, lookup_service=lookup_service, tool_agent=tool_agent,
-                             orchestrator=orchestrator)
+                             orchestrator=orchestrator, local_lora_client=local_lora_client)
     return chatbot.answer_question(question, use_llm=use_llm, session_id=session_id,
                                    speak=speak, audio_output_dir=audio_output_dir, mode=mode, top_k=top_k, filters=filters)
 
