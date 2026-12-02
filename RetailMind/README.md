@@ -1251,3 +1251,29 @@ authentication layer: this is a local staff/demo workflow. No purchasing,
 cancellation, refund or stock mutation tool exists. See the
 [Day 21 devlog](Docs/devlogs/day21.md) for data schemas, snapshots, limits,
 configuration, execution evidence and remaining limitations.
+
+## Day 22 — Multi-Agent Orchestration
+
+A LangGraph supervisor coordinates support, order and inventory specialists with
+strict tool permissions, validated dependencies, shared execution limits and
+task-specific evidence references. The existing assistant exposes explicit
+`mode="orchestration"`; RAG remains the default. Order-to-inventory handoffs use
+only returned stock codes, and unavailable live stock/fulfillment stays explicit.
+Lookup arguments must exactly match the active task before a tool can execute.
+
+```powershell
+python -m src.agents.day22 graph
+python -m src.agents.day22 demo
+python -m src.agents.day22 evaluate
+# After preparing actual Day 21 transactions and configuring the existing LLM API:
+python -m src.agents.day22 ask --question "Look up invoice YOUR_INVOICE_ID, check inventory for its products, and explain the general return policy."
+python -m unittest discover -s tests -p test_day22_workflow.py -v
+```
+
+The demo and 24 evaluation scenarios use explicitly scripted routing/function
+calls and synthetic transaction fixtures with real graph/tool execution. Real
+Day 18 retrieval was also exercised with mocked generation; live orchestration
+was unavailable without API configuration. This is a read-only local staff/demo
+workflow with no durable graph resume or customer authentication. See the
+[Day 22 devlog](Docs/devlogs/day22.md) for architecture, permissions, budgets,
+commands, test evidence, data limitations and the Day 23 boundary.

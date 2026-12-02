@@ -91,9 +91,17 @@ def render_tool_facts(trace):
 
 
 class SupportToolAgent:
-    def __init__(self, lookups, rag_assistant, *, llm_client=None, limits=None, execution_label=None):
+    def __init__(self, lookups, rag_assistant, *, llm_client=None, limits=None, execution_label=None,
+                 tool_names=None, before_tool=None):
         self.client = llm_client if llm_client is not None else LLMClient()
         self.registry, self.schemas = build_tools(lookups, rag_assistant)
+        if tool_names is not None:
+            allowed = frozenset(tool_names)
+            if not allowed or not allowed.issubset(self.registry):
+                raise ValueError("Specialist tool allowlist must contain registered tool names.")
+            self.registry = {name: tool for name, tool in self.registry.items() if name in allowed}
+            self.schemas = [schema for schema in self.schemas if schema["function"]["name"] in allowed]
+        self.before_tool = before_tool
         self.limits = limits or AgentLimits()
         self.execution_label = execution_label or ("api_function_calling" if isinstance(self.client, LLMClient) else "injected_client")
         self.chain = RunnableLambda(self._run, name="bounded_read_only_support_agent")
@@ -122,7 +130,8 @@ class SupportToolAgent:
 
         if not self.client.is_configured():
             return finish("configuration_error", "Live function calling is unavailable. Configure the existing LLM API; offline lookup commands remain available.")
-        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": json.dumps(
+        role_prompt = SYSTEM + "\nYour enforced tool binding contains only: " + ", ".join(sorted(self.registry)) + ". Hand back requests outside that responsibility."
+        messages = [{"role": "system", "content": role_prompt}, {"role": "user", "content": json.dumps(
             {"question": question, "untrusted_session_history": history}, ensure_ascii=False)}]
         seen_calls, seen_call_ids, derived_ids, references = set(), set(), set(), {}
         for _ in range(self.limits.rounds):
@@ -190,6 +199,13 @@ class SupportToolAgent:
                     return finish("limit_reached", "A repeated identical tool call was blocked. Completed observations remain in the trace.")
                 seen_calls.add(signature)
                 seen_call_ids.add(call_id)
+                if self.before_tool is not None:
+                    try:
+                        self.before_tool(name, validated)
+                    except LLMError as exc:
+                        if exc.code == "task_scope":
+                            return finish("invalid_tool_call", "The requested tool arguments are outside the active task. Completed observations remain in the trace.")
+                        return finish("limit_reached", "The shared workflow budget prevented another tool invocation. Completed observations remain in the trace.")
                 try:
                     observation = tool.invoke(validated)
                     if not isinstance(observation, dict) or "status" not in observation:

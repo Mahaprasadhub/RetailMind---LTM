@@ -24,6 +24,7 @@ class SupportChatbot:
         index_dir=None,
         lookup_service=None,
         tool_agent=None,
+        orchestrator=None,
     ) -> None:
         # The legacy loader can create sample files; never initialize it in default RAG mode.
         self.knowledge_retriever = knowledge_retriever
@@ -35,12 +36,13 @@ class SupportChatbot:
         self.index_dir = index_dir
         self.lookup_service = lookup_service
         self.tool_agent = tool_agent
+        self.orchestrator = orchestrator
 
     def answer_question(self, question: str, use_llm: bool = False, session_id: str | None = None,
                         speak: bool = False, audio_output_dir=None, *, mode="rag", top_k=3, filters=None) -> dict[str, Any]:
         """Day 19 defaults to RAG. use_llm is retained for explicit legacy mode only."""
-        if mode not in ("rag", "retrieval_only", "legacy", "agent"):
-            raise ValueError("mode must be rag, retrieval_only, legacy or agent.")
+        if mode not in ("rag", "retrieval_only", "legacy", "agent", "orchestration"):
+            raise ValueError("mode must be rag, retrieval_only, legacy, agent or orchestration.")
         if not isinstance(question, str) or not question.strip() or len(question) > 4000:
             raise ValueError("Question must contain 1–4000 characters.")
         if mode == "legacy":
@@ -53,7 +55,15 @@ class SupportChatbot:
         if self.rag_assistant is None:
             from src.rag.grounded_qa import GroundedQA
             self.rag_assistant = GroundedQA(index_dir=self.index_dir, llm_client=self.llm_client)
-        if mode == "agent":
+        if mode == "orchestration":
+            if self.orchestrator is None:
+                from src.agents.orchestrator import SupportWorkflow
+                from src.agents.lookups import LookupService
+                self.orchestrator = SupportWorkflow(self.lookup_service or LookupService(), self.rag_assistant,
+                                                    llm_client=self.llm_client)
+            result = self.orchestrator.answer(question, history=self.conversation_manager.get_history(),
+                                              session_id=self.conversation_manager.session_id)
+        elif mode == "agent":
             if self.tool_agent is None:
                 from src.agents.support_agent import SupportToolAgent
                 from src.agents.lookups import LookupService
@@ -68,7 +78,8 @@ class SupportChatbot:
         result.update(session_id=self.conversation_manager.session_id,
                       history_length=len(self.conversation_manager.get_history()))
         # Only validated answers and the canonical abstention can be spoken in RAG mode.
-        if speak and result["status"] not in ("answered", "insufficient_evidence", "clarification_required"):
+        if speak and result["status"] not in ("answered", "insufficient_evidence", "clarification_required",
+                                              "completed", "completed_with_unavailable", "partial_complete"):
             result["voice"] = {"status": "skipped", "reason": "No validated answer or evidence abstention to speak."}
             return result
         return self._with_voice(result, speak, audio_output_dir)

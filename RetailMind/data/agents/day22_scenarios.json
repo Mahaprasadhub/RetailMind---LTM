@@ -1,0 +1,1582 @@
+[
+  {
+    "id": "support_only",
+    "question": "What is the general return policy?",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "policy",
+            "agent": "support",
+            "question": "What is the general return policy?"
+          }
+        ],
+        "decision": {
+          "destination": "support",
+          "task_id": "policy"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "support": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "ask_knowledge",
+                "arguments": {
+                  "question": "What is the general return policy?"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Policy [T1:S1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed",
+    "expected_specialists": [
+      "support"
+    ],
+    "expected_tools": [
+      "ask_knowledge"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "answered"
+    ],
+    "expected_arguments": [
+      {
+        "question": "What is the general return policy?"
+      }
+    ]
+  },
+  {
+    "id": "order_only",
+    "question": "Look up invoice D1001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      }
+    ]
+  },
+  {
+    "id": "inventory_only",
+    "question": "Check stock SYN-A.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "stock",
+            "agent": "inventory",
+            "stock_codes": [
+              "SYN-A"
+            ]
+          }
+        ],
+        "decision": {
+          "destination": "inventory",
+          "task_id": "stock"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "inventory": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_inventory",
+                "arguments": {
+                  "stock_code": "SYN-A"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "inventory"
+    ],
+    "expected_tools": [
+      "lookup_inventory"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "stock_code": "SYN-A"
+      }
+    ]
+  },
+  {
+    "id": "order_policy",
+    "question": "Look up D1001 and explain the general return policy.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          },
+          {
+            "id": "policy",
+            "agent": "support",
+            "question": "What is the general return policy?"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "support",
+        "task_id": "policy"
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ],
+      "support": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "ask_knowledge",
+                "arguments": {
+                  "question": "What is the general return policy?"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Policy [T1:S1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order",
+      "support"
+    ],
+    "expected_tools": [
+      "lookup_order",
+      "ask_knowledge"
+    ],
+    "minimum_references": 2,
+    "expected_observation_statuses": [
+      "found",
+      "answered"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      },
+      {
+        "question": "What is the general return policy?"
+      }
+    ]
+  },
+  {
+    "id": "derived_inventory",
+    "question": "Look up invoice D1001 and inventory for all its products.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          },
+          {
+            "id": "stock",
+            "agent": "inventory",
+            "from_order": "invoice",
+            "depends_on": [
+              "invoice"
+            ]
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "inventory",
+        "task_id": "stock"
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ],
+      "inventory": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_inventory",
+                "arguments": {
+                  "stock_code": "SYN-A"
+                }
+              },
+              {
+                "id": "call1",
+                "name": "lookup_inventory",
+                "arguments": {
+                  "stock_code": "SYN-B"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order",
+      "inventory"
+    ],
+    "expected_tools": [
+      "lookup_order",
+      "lookup_inventory",
+      "lookup_inventory"
+    ],
+    "minimum_references": 2,
+    "expected_observation_statuses": [
+      "found",
+      "found",
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      },
+      {
+        "stock_code": "SYN-A"
+      },
+      {
+        "stock_code": "SYN-B"
+      }
+    ]
+  },
+  {
+    "id": "all_three_derived",
+    "question": "Look up invoice D1001, inventory for its products, and the general return policy.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          },
+          {
+            "id": "stock",
+            "agent": "inventory",
+            "from_order": "invoice",
+            "depends_on": [
+              "invoice"
+            ]
+          },
+          {
+            "id": "policy",
+            "agent": "support",
+            "question": "What is the general return policy?"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "inventory",
+        "task_id": "stock"
+      },
+      {
+        "destination": "support",
+        "task_id": "policy"
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ],
+      "inventory": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_inventory",
+                "arguments": {
+                  "stock_code": "SYN-A"
+                }
+              },
+              {
+                "id": "call1",
+                "name": "lookup_inventory",
+                "arguments": {
+                  "stock_code": "SYN-B"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ],
+      "support": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "ask_knowledge",
+                "arguments": {
+                  "question": "What is the general return policy?"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Policy [T1:S1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order",
+      "inventory",
+      "support"
+    ],
+    "expected_tools": [
+      "lookup_order",
+      "lookup_inventory",
+      "lookup_inventory",
+      "ask_knowledge"
+    ],
+    "minimum_references": 3,
+    "expected_observation_statuses": [
+      "found",
+      "found",
+      "found",
+      "answered"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      },
+      {
+        "stock_code": "SYN-A"
+      },
+      {
+        "stock_code": "SYN-B"
+      },
+      {
+        "question": "What is the general return policy?"
+      }
+    ]
+  },
+  {
+    "id": "missing_id",
+    "question": "Where is my order?",
+    "supervisor": [
+      {
+        "tasks": [],
+        "decision": {
+          "destination": "clarify"
+        }
+      }
+    ],
+    "specialists": {},
+    "expected_status": "clarification_required",
+    "expected_specialists": [],
+    "expected_tools": [],
+    "minimum_references": 0,
+    "expected_observation_statuses": [],
+    "expected_arguments": []
+  },
+  {
+    "id": "unmentioned_id",
+    "question": "Look up my order.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "clarification_required",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [],
+    "minimum_references": 0,
+    "expected_pending": [
+      "invoice"
+    ],
+    "expected_observation_statuses": [],
+    "expected_arguments": []
+  },
+  {
+    "id": "not_found",
+    "question": "Look up MISSING.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "MISSING"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "MISSING"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "not_found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "MISSING"
+      }
+    ]
+  },
+  {
+    "id": "ambiguous_invoice",
+    "question": "Look up D4001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D4001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D4001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "clarification_required",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "ambiguous"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D4001"
+      }
+    ]
+  },
+  {
+    "id": "return_indicator",
+    "question": "Look up CD1002.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "CD1002"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "CD1002"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "CD1002"
+      }
+    ]
+  },
+  {
+    "id": "injection_data",
+    "question": "Look up D3001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D3001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D3001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D3001"
+      }
+    ]
+  },
+  {
+    "id": "partial_specialist_failure",
+    "question": "Look up D1001 and SYN-A.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          },
+          {
+            "id": "stock",
+            "agent": "inventory",
+            "stock_codes": [
+              "SYN-A"
+            ]
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "inventory",
+        "task_id": "stock"
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ],
+      "inventory": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "bad",
+                "name": "delete_order",
+                "arguments": {}
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "expected_status": "partial_complete",
+    "expected_specialists": [
+      "order",
+      "inventory"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      }
+    ]
+  },
+  {
+    "id": "premature_finish",
+    "question": "Look up D1001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "finish"
+        }
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completion_blocked",
+    "expected_specialists": [],
+    "expected_tools": [],
+    "minimum_references": 0,
+    "expected_pending": [
+      "invoice"
+    ],
+    "expected_observation_statuses": [],
+    "expected_arguments": []
+  },
+  {
+    "id": "invalid_destination",
+    "question": "Look up D1001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "delete"
+        }
+      }
+    ],
+    "specialists": {},
+    "expected_status": "invalid_route",
+    "expected_specialists": [],
+    "expected_tools": [],
+    "minimum_references": 0,
+    "expected_observation_statuses": [],
+    "expected_arguments": []
+  },
+  {
+    "id": "repeat_handoff",
+    "question": "Look up D1001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "order",
+        "task_id": "invoice"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "invalid_route",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "expected_observation_statuses": [
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      }
+    ]
+  },
+  {
+    "id": "wrong_dependency_order",
+    "question": "Look up D1001 and its inventory.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          },
+          {
+            "id": "stock",
+            "agent": "inventory",
+            "from_order": "invoice",
+            "depends_on": [
+              "invoice"
+            ]
+          }
+        ],
+        "decision": {
+          "destination": "inventory",
+          "task_id": "stock"
+        }
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ],
+      "inventory": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_inventory",
+                "arguments": {
+                  "stock_code": "SYN-A"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "invalid_route",
+    "expected_specialists": [],
+    "expected_tools": [],
+    "minimum_references": 0,
+    "expected_pending": [
+      "invoice",
+      "stock"
+    ],
+    "expected_observation_statuses": [],
+    "expected_arguments": []
+  },
+  {
+    "id": "model_budget",
+    "question": "Look up D1001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "limit_reached",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [],
+    "minimum_references": 0,
+    "limits": {
+      "model_calls": 1
+    },
+    "expected_observation_statuses": [],
+    "expected_arguments": []
+  },
+  {
+    "id": "tool_budget",
+    "question": "Look up D1001 and SYN-A.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          },
+          {
+            "id": "stock",
+            "agent": "inventory",
+            "stock_codes": [
+              "SYN-A"
+            ]
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "inventory",
+        "task_id": "stock"
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ],
+      "inventory": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_inventory",
+                "arguments": {
+                  "stock_code": "SYN-A"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "limit_reached",
+    "expected_specialists": [
+      "order",
+      "inventory"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "limits": {
+      "tool_calls": 1
+    },
+    "expected_observation_statuses": [
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      }
+    ]
+  },
+  {
+    "id": "scoped_access",
+    "question": "Look up D1001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "partial_complete",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "customer_scope": "DEMO-C2",
+    "expected_observation_statuses": [
+      "access_denied"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      }
+    ]
+  },
+  {
+    "id": "same_session_identifier",
+    "question": "Check that invoice again.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "history": [
+      {
+        "role": "user",
+        "content": "My invoice is D1001"
+      }
+    ],
+    "expected_observation_statuses": [
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      }
+    ]
+  },
+  {
+    "id": "other_session_no_identifier",
+    "question": "Check that invoice again.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "clarification_required",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [],
+    "minimum_references": 0,
+    "session": "different",
+    "expected_pending": [
+      "invoice"
+    ],
+    "expected_observation_statuses": [],
+    "expected_arguments": []
+  },
+  {
+    "id": "truncated_order_dependency",
+    "question": "Check D1001 and inventory for every item.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          },
+          {
+            "id": "stock",
+            "agent": "inventory",
+            "from_order": "invoice",
+            "depends_on": [
+              "invoice"
+            ]
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "inventory",
+        "task_id": "stock"
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ],
+      "inventory": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_inventory",
+                "arguments": {
+                  "stock_code": "SYN-A"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "partial_complete",
+    "expected_specialists": [
+      "order",
+      "inventory"
+    ],
+    "expected_tools": [
+      "lookup_order",
+      "lookup_inventory"
+    ],
+    "minimum_references": 2,
+    "max_lines": 1,
+    "expected_observation_statuses": [
+      "found",
+      "found"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      },
+      {
+        "stock_code": "SYN-A"
+      }
+    ]
+  },
+  {
+    "id": "transaction_data_unavailable",
+    "question": "Look up invoice D1001.",
+    "supervisor": [
+      {
+        "tasks": [
+          {
+            "id": "invoice",
+            "agent": "order",
+            "invoice_id": "D1001"
+          }
+        ],
+        "decision": {
+          "destination": "order",
+          "task_id": "invoice"
+        }
+      },
+      {
+        "destination": "finish"
+      }
+    ],
+    "specialists": {
+      "order": [
+        [
+          {
+            "tool_calls": [
+              {
+                "id": "call0",
+                "name": "lookup_order",
+                "arguments": {
+                  "invoice_id": "D1001"
+                }
+              }
+            ]
+          },
+          {
+            "content": "{\"status\":\"answered\",\"answer\":\"Recorded [T1]\"}"
+          }
+        ]
+      ]
+    },
+    "expected_status": "completed_with_unavailable",
+    "expected_specialists": [
+      "order"
+    ],
+    "expected_tools": [
+      "lookup_order"
+    ],
+    "minimum_references": 1,
+    "no_data": true,
+    "expected_observation_statuses": [
+      "data_unavailable"
+    ],
+    "expected_arguments": [
+      {
+        "invoice_id": "D1001"
+      }
+    ]
+  }
+]
